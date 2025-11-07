@@ -1,0 +1,268 @@
+{
+  "flights": [
+    {
+      "flightNumber": "CA989",
+      "origin": "PEK",
+      "destination": "LAX",
+      "departureTime": "15:30",
+      "arrivalTime": "11:00",
+      "aircraftType": "B787-9"
+    },
+    {
+      "flightNumber": "CA981",
+      "origin": "PEK",
+      "destination": "JFK",
+      "departureTime": "17:00",
+      "arrivalTime": "18:00",
+      "aircraftType": "B777-300ER"
+    },
+    {
+      "flightNumber": "MU587",
+      "origin": "PVG",
+      "destination": "LAX",
+      "departureTime": "13:00",
+      "arrivalTime": "09:00",
+      "aircraftType": "B787-9"
+    },
+    {
+      "flightNumber": "MU577",
+      "origin": "PVG",
+      "destination": "JFK",
+      "departureTime": "14:30",
+      "arrivalTime": "15:30",
+      "aircraftType": "A350-900"
+    },
+    {
+      "flightNumber": "CZ327",
+      "origin": "CAN",
+      "destination": "LAX",
+      "departureTime": "12:00",
+      "arrivalTime": "08:00",
+      "aircraftType": "B777-300ER"
+    },
+    {
+      "flightNumber": "BA168",
+      "origin": "LHR",
+      "destination": "PEK",
+      "departureTime": "21:00",
+      "arrivalTime": "14:00+1",
+      "aircraftType": "A380-800"
+    },
+    {
+      "flightNumber": "BA169",
+      "origin": "PEK",
+      "destination": "LHR",
+      "departureTime": "11:00",
+      "arrivalTime": "15:00",
+      "aircraftType": "A380-800"
+    },
+    {
+      "flightNumber": "AF111",
+      "origin": "CDG",
+      "destination": "PVG",
+      "departureTime": "23:30",
+      "arrivalTime": "16:00+1",
+      "aircraftType": "B777-300ER"
+    },
+    {
+      "flightNumber": "AF112",
+      "origin": "PVG",
+      "destination": "CDG",
+      "departureTime": "12:30",
+      "arrivalTime": "18:00",
+      "aircraftType": "B777-300ER"
+    },
+    {
+      "flightNumber": "LH720",
+      "origin": "FRA",
+      "destination": "PVG",
+      "departureTime": "22:00",
+      "arrivalTime": "14:30+1",
+      "aircraftType": "A350-900"
+    },
+    {
+      "flightNumber": "CA183",
+      "origin": "PEK",
+      "destination": "FRA",
+      "departureTime": "13:00",
+      "arrivalTime": "18:00",
+      "aircraftType": "A350-900"
+    },
+    {
+      "flightNumber": "NH955",
+      "origin": "NRT",
+      "destination": "PEK",
+      "departureTime": "09:00",
+      "arrivalTime": "12:00",
+      "aircraftType": "B787-9"
+    },
+    {
+      "flightNumber": "NH954",
+      "origin": "PEK",
+      "destination": "NRT",
+      "departureTime": "17:00",
+      "arrivalTime": "21:00",
+      "aircraftType": "B787-9"
+    },
+    {
+      "flightNumber": "KE851",
+      "origin": "ICN",
+      "destination": "PVG",
+      "departureTime": "08:00",
+      "arrivalTime": "09:00",
+      "aircraftType": "A321neo"
+    },
+    {
+      "flightNumber": "KE852",
+      "origin": "PVG",
+      "destination": "ICN",
+      "departureTime": "11:00",
+      "arrivalTime": "13:30",
+      "aircraftType": "A321neo"
+    },
+    {
+      "flightNumber": "SQ800",
+      "origin": "SIN",
+      "destination": "PEK",
+      "departureTime": "01:00",
+      "arrivalTime": "07:00",
+      "aircraftType": "A350-900"
+    },
+    {
+      "flightNumber": "SQ801",
+      "origin": "PEK",
+      "destination": "SIN",
+      "departureTime": "23:00",
+      "arrivalTime": "05:00+1",
+      "aircraftType": "A350-900"
+    },
+    {
+      "flightNumber": "TG614",
+      "origin": "BKK",
+      "destination": "PVG",
+      "departureTime": "21:00",
+      "arrivalTime": "02:00+1",
+      "aircraftType": "B787-8"
+    },
+    {
+      "flightNumber": "TG615",
+      "origin": "PVG",
+      "destination": "BKK",
+      "departureTime": "08:00",
+      "arrivalTime": "12:00",
+      "aircraftType": "B787-8"
+    },
+    {
+      "flightNumber": "EK306",
+      "origin": "DXB",
+      "destination": "PEK",
+      "departureTime": "03:00",
+      "arrivalTime": "15:00",
+      "aircraftType": "A380-800"
+    },
+    {
+      "flightNumber": "EK307",
+      "origin": "PEK",
+      "destination": "DXB",
+      "departureTime": "01:00",
+      "arrivalTime": "06:30",
+      "aircraftType": "A380-800"
+    },
+    {
+      "flightNumber": "QF129",
+      "origin": "SYD",
+      "destination": "PVG",
+      "departureTime": "09:00",
+      "arrivalTime": "17:00",
+      "aircraftType": "A330-300"
+    },
+    {
+      "flightNumber": "QF130",
+      "origin": "PVG",
+      "destination": "SYD",
+      "departureTime": "21:00",
+      "arrivalTime": "10:00+1",
+      "aircraftType": "A330-300"
+    },
+    {
+      "flightNumber": "AC029",
+      "origin": "YVR",
+      "destination": "PVG",
+      "departureTime": "13:00",
+      "arrivalTime": "16:00+1",
+      "aircraftType": "B787-9"
+    },
+    {
+      "flightNumber": "AC030",
+      "origin": "PVG",
+      "destination": "YVR",
+      "departureTime": "12:00",
+      "arrivalTime": "08:00",
+      "aircraftType": "B787-9"
+    },
+    {
+      "flightNumber": "AC031",
+      "origin": "YYZ",
+      "destination": "PEK",
+      "departureTime": "15:00",
+      "arrivalTime": "17:00+1",
+      "aircraftType": "B777-300ER"
+    },
+    {
+      "flightNumber": "AC032",
+      "origin": "PEK",
+      "destination": "YYZ",
+      "departureTime": "13:00",
+      "arrivalTime": "14:00",
+      "aircraftType": "B777-300ER"
+    },
+    {
+      "flightNumber": "CA123",
+      "origin": "PEK",
+      "destination": "HKG",
+      "departureTime": "08:00",
+      "arrivalTime": "11:30",
+      "aircraftType": "A321neo"
+    },
+    {
+      "flightNumber": "CA124",
+      "origin": "HKG",
+      "destination": "PEK",
+      "departureTime": "13:00",
+      "arrivalTime": "16:30",
+      "aircraftType": "A321neo"
+    },
+    {
+      "flightNumber": "MU501",
+      "origin": "PVG",
+      "destination": "SFO",
+      "departureTime": "14:00",
+      "arrivalTime": "10:00",
+      "aircraftType": "B787-9"
+    },
+    {
+      "flightNumber": "MU502",
+      "origin": "SFO",
+      "destination": "PVG",
+      "departureTime": "12:00",
+      "arrivalTime": "16:00+1",
+      "aircraftType": "B787-9"
+    },
+    {
+      "flightNumber": "CZ600",
+      "origin": "CAN",
+      "destination": "SYD",
+      "departureTime": "22:00",
+      "arrivalTime": "11:00+1",
+      "aircraftType": "A330-300"
+    },
+    {
+      "flightNumber": "CZ601",
+      "origin": "SYD",
+      "destination": "CAN",
+      "departureTime": "13:00",
+      "arrivalTime": "20:00",
+      "aircraftType": "A330-300"
+    }
+  ]
+}

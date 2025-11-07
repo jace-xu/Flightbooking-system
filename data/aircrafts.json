@@ -1,0 +1,212 @@
+{
+  "aircrafts": [
+    {
+      "type": "A319-100",
+      "firstClassRows": 0,
+      "businessClassRows": 8,
+      "premiumEconomyRows": 0,
+      "economyClassRows": 16,
+      "seatsPerRow": 6
+    },
+    {
+      "type": "A320-200",
+      "firstClassRows": 0,
+      "businessClassRows": 12,
+      "premiumEconomyRows": 0,
+      "economyClassRows": 24,
+      "seatsPerRow": 6
+    },
+    {
+      "type": "A320neo",
+      "firstClassRows": 0,
+      "businessClassRows": 12,
+      "premiumEconomyRows": 4,
+      "economyClassRows": 22,
+      "seatsPerRow": 6
+    },
+    {
+      "type": "A321-200",
+      "firstClassRows": 0,
+      "businessClassRows": 16,
+      "premiumEconomyRows": 0,
+      "economyClassRows": 28,
+      "seatsPerRow": 6
+    },
+    {
+      "type": "A321neo",
+      "firstClassRows": 0,
+      "businessClassRows": 16,
+      "premiumEconomyRows": 4,
+      "economyClassRows": 26,
+      "seatsPerRow": 6
+    },
+    {
+      "type": "A321LR",
+      "firstClassRows": 4,
+      "businessClassRows": 20,
+      "premiumEconomyRows": 4,
+      "economyClassRows": 22,
+      "seatsPerRow": 6
+    },
+    {
+      "type": "A321XLR",
+      "firstClassRows": 4,
+      "businessClassRows": 24,
+      "premiumEconomyRows": 4,
+      "economyClassRows": 22,
+      "seatsPerRow": 6
+    },
+    {
+      "type": "A330-200",
+      "firstClassRows": 8,
+      "businessClassRows": 28,
+      "premiumEconomyRows": 6,
+      "economyClassRows": 24,
+      "seatsPerRow": 8
+    },
+    {
+      "type": "A330-300",
+      "firstClassRows": 8,
+      "businessClassRows": 32,
+      "premiumEconomyRows": 8,
+      "economyClassRows": 28,
+      "seatsPerRow": 8
+    },
+    {
+      "type": "A330-900neo",
+      "firstClassRows": 8,
+      "businessClassRows": 28,
+      "premiumEconomyRows": 8,
+      "economyClassRows": 24,
+      "seatsPerRow": 8
+    },
+    {
+      "type": "A350-900",
+      "firstClassRows": 12,
+      "businessClassRows": 36,
+      "premiumEconomyRows": 8,
+      "economyClassRows": 32,
+      "seatsPerRow": 9
+    },
+    {
+      "type": "A350-1000",
+      "firstClassRows": 16,
+      "businessClassRows": 40,
+      "premiumEconomyRows": 10,
+      "economyClassRows": 35,
+      "seatsPerRow": 9
+    },
+    {
+      "type": "A380-800",
+      "firstClassRows": 14,
+      "businessClassRows": 76,
+      "premiumEconomyRows": 10,
+      "economyClassRows": 70,
+      "seatsPerRow": 10
+    },
+    {
+      "type": "B737-700",
+      "firstClassRows": 0,
+      "businessClassRows": 8,
+      "premiumEconomyRows": 0,
+      "economyClassRows": 16,
+      "seatsPerRow": 6
+    },
+    {
+      "type": "B737-800",
+      "firstClassRows": 0,
+      "businessClassRows": 12,
+      "premiumEconomyRows": 0,
+      "economyClassRows": 24,
+      "seatsPerRow": 6
+    },
+    {
+      "type": "B737-900ER",
+      "firstClassRows": 0,
+      "businessClassRows": 16,
+      "premiumEconomyRows": 0,
+      "economyClassRows": 26,
+      "seatsPerRow": 6
+    },
+    {
+      "type": "B737 MAX 8",
+      "firstClassRows": 0,
+      "businessClassRows": 12,
+      "premiumEconomyRows": 4,
+      "economyClassRows": 22,
+      "seatsPerRow": 6
+    },
+    {
+      "type": "B737 MAX 9",
+      "firstClassRows": 0,
+      "businessClassRows": 16,
+      "premiumEconomyRows": 4,
+      "economyClassRows": 24,
+      "seatsPerRow": 6
+    },
+    {
+      "type": "B747-400",
+      "firstClassRows": 14,
+      "businessClassRows": 52,
+      "premiumEconomyRows": 10,
+      "economyClassRows": 50,
+      "seatsPerRow": 10
+    },
+    {
+      "type": "B747-8",
+      "firstClassRows": 16,
+      "businessClassRows": 60,
+      "premiumEconomyRows": 12,
+      "economyClassRows": 58,
+      "seatsPerRow": 10
+    },
+    {
+      "type": "B767-300ER",
+      "firstClassRows": 6,
+      "businessClassRows": 24,
+      "premiumEconomyRows": 6,
+      "economyClassRows": 22,
+      "seatsPerRow": 7
+    },
+    {
+      "type": "B777-200ER",
+      "firstClassRows": 8,
+      "businessClassRows": 32,
+      "premiumEconomyRows": 8,
+      "economyClassRows": 28,
+      "seatsPerRow": 9
+    },
+    {
+      "type": "B777-300ER",
+      "firstClassRows": 10,
+      "businessClassRows": 40,
+      "premiumEconomyRows": 10,
+      "economyClassRows": 35,
+      "seatsPerRow": 9
+    },
+    {
+      "type": "B787-8",
+      "firstClassRows": 6,
+      "businessClassRows": 28,
+      "premiumEconomyRows": 6,
+      "economyClassRows": 24,
+      "seatsPerRow": 9
+    },
+    {
+      "type": "B787-9",
+      "firstClassRows": 8,
+      "businessClassRows": 32,
+      "premiumEconomyRows": 8,
+      "economyClassRows": 28,
+      "seatsPerRow": 9
+    },
+    {
+      "type": "B787-10",
+      "firstClassRows": 10,
+      "businessClassRows": 36,
+      "premiumEconomyRows": 10,
+      "economyClassRows": 32,
+      "seatsPerRow": 9
+    }
+  ]
+}

@@ -1,0 +1,118 @@
+{
+  "crew": [
+    {
+      "id": "P001",
+      "name": "Captain Zhang Wei",
+      "role": "PILOT",
+      "qualifications": ["B787-9", "B787-8", "B787-10", "B777-300ER"]
+    },
+    {
+      "id": "P002",
+      "name": "Captain Li Ming",
+      "role": "PILOT",
+      "qualifications": ["A350-900", "A350-1000", "A330-300"]
+    },
+    {
+      "id": "P003",
+      "name": "Captain Wang Fang",
+      "role": "PILOT",
+      "qualifications": ["A380-800", "A350-900"]
+    },
+    {
+      "id": "P004",
+      "name": "Captain Liu Yang",
+      "role": "PILOT",
+      "qualifications": ["B777-300ER", "B777-200ER", "B767-300ER"]
+    },
+    {
+      "id": "P005",
+      "name": "Captain Chen Jie",
+      "role": "PILOT",
+      "qualifications": ["A321neo", "A321LR", "A321XLR", "A320neo"]
+    },
+    {
+      "id": "P006",
+      "name": "Captain Zhao Min",
+      "role": "PILOT",
+      "qualifications": ["B737 MAX 8", "B737 MAX 9", "B737-800"]
+    },
+    {
+      "id": "P007",
+      "name": "Captain Sun Lei",
+      "role": "PILOT",
+      "qualifications": ["A330-300", "A330-200", "A330-900neo"]
+    },
+    {
+      "id": "P008",
+      "name": "Captain Huang Ying",
+      "role": "PILOT",
+      "qualifications": ["B787-9", "B787-10", "B777-300ER"]
+    },
+    {
+      "id": "P009",
+      "name": "Captain Wu Qiang",
+      "role": "PILOT",
+      "qualifications": ["A380-800", "B747-8", "B747-400"]
+    },
+    {
+      "id": "C001",
+      "name": "Jessica Wang",
+      "role": "CABIN_CREW",
+      "qualifications": []
+    },
+    {
+      "id": "C002",
+      "name": "David Chen",
+      "role": "CABIN_CREW",
+      "qualifications": []
+    },
+    {
+      "id": "C003",
+      "name": "Emily Zhang",
+      "role": "CABIN_CREW",
+      "qualifications": []
+    },
+    {
+      "id": "C004",
+      "name": "Michael Liu",
+      "role": "CABIN_CREW",
+      "qualifications": []
+    },
+    {
+      "id": "C005",
+      "name": "Sophie Li",
+      "role": "CABIN_CREW",
+      "qualifications": []
+    },
+    {
+      "id": "C006",
+      "name": "Kevin Zhao",
+      "role": "CABIN_CREW",
+      "qualifications": []
+    },
+    {
+      "id": "C007",
+      "name": "Linda Sun",
+      "role": "CABIN_CREW",
+      "qualifications": []
+    },
+    {
+      "id": "C008",
+      "name": "Tom Huang",
+      "role": "CABIN_CREW",
+      "qualifications": []
+    },
+    {
+      "id": "C009",
+      "name": "Amy Wu",
+      "role": "CABIN_CREW",
+      "qualifications": []
+    },
+    {
+      "id": "C010",
+      "name": "James Ma",
+      "role": "CABIN_CREW",
+      "qualifications": []
+    }
+  ]
+}

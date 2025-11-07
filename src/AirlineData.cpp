@@ -1,7 +1,16 @@
 #include "AirlineData.h"
+#include "DataLoader.h"
+#include <iostream>
 
 // ==================== 初始化飞机型号 ====================
 void AirlineData::initializeAircrafts(std::vector<Aircraft*>& aircrafts) {
+    // 尝试从JSON文件加载
+    if (DataLoader::loadAircrafts("data/aircrafts.json", aircrafts)) {
+        return; // 成功从文件加载
+    }
+    
+    // 如果文件加载失败,使用默认数据
+    std::cout << "从JSON文件加载失败,使用默认飞机数据..." << std::endl;
     // 空客机型 - Airbus Family
     // A320系列 (窄体客机 - Narrow Body)
     // 参数: (机型, 头等舱行数, 商务舱行数, 超级经济舱行数, 经济舱行数, 每行座位数)
@@ -52,6 +61,13 @@ void AirlineData::initializeAircrafts(std::vector<Aircraft*>& aircrafts) {
 
 // ==================== 初始化航班网络 ====================
 void AirlineData::initializeFlights(std::vector<Flight*>& flights, const std::vector<Aircraft*>& aircrafts) {
+    // 尝试从JSON文件加载
+    if (DataLoader::loadFlights("data/flights.json", flights, aircrafts)) {
+        return; // 成功从文件加载
+    }
+    
+    // 如果文件加载失败,使用默认数据
+    std::cout << "从JSON文件加载失败,使用默认航班数据..." << std::endl;
     // 航班命名规则: 航空公司代码 + 航班号
     // CA - Air China (中国国际航空)
     // MU - China Eastern (中国东方航空)
@@ -122,6 +138,13 @@ void AirlineData::initializeFlights(std::vector<Flight*>& flights, const std::ve
 
 // ==================== 初始化机组成员 ====================
 void AirlineData::initializeCrewMembers(std::vector<Crew*>& crewMembers) {
+    // 尝试从JSON文件加载
+    if (DataLoader::loadCrewMembers("data/crew.json", crewMembers)) {
+        return; // 成功从文件加载
+    }
+    
+    // 如果文件加载失败,使用默认数据
+    std::cout << "从JSON文件加载失败,使用默认机组数据..." << std::endl;
     // 机长 (Captains) - 持有多机型执照
     Crew* cpt1 = new Crew("P001", "Captain James Anderson", CrewRole::PILOT);
     cpt1->addQualification("B777-200ER");

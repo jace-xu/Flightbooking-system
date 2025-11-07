@@ -13,7 +13,8 @@
                 "-o",
                 "airline_reservation.exe",
                 "-static-libgcc",
-                "-static-libstdc++"
+                "-static-libstdc++",
+                "-static"
             ],
             "group": {
                 "kind": "build",
