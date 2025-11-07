@@ -1,0 +1,99 @@
+#ifndef RESERVATION_SYSTEM_H
+#define RESERVATION_SYSTEM_H
+
+#include <vector>
+#include <unordered_map>
+#include <queue>
+#include <string>
+#include "Flight.h"
+#include "Passenger.h"
+#include "Reservation.h"
+#include "Aircraft.h"
+
+// 乘客树节点
+struct PassengerNode {
+    Passenger* passenger;
+    PassengerNode* left;
+    PassengerNode* right;
+
+    PassengerNode(Passenger* p) : passenger(p), left(nullptr), right(nullptr) {}
+};
+
+// 候补名单条目
+struct WaitlistEntry {
+    Passenger* passenger;
+    Flight* flight;
+    SeatType seatType;
+    int priority; // 优先级，根据常旅客等级计算
+
+    // 重载 > 运算符用于优先队列
+    bool operator>(const WaitlistEntry& other) const {
+        return priority < other.priority; // 优先级高的在前
+    }
+};
+
+// 航空公司预订系统类
+class AirlineReservationSystem {
+public:
+    // 构造函数
+    AirlineReservationSystem();
+
+    // 析构函数
+    ~AirlineReservationSystem();
+
+    // 运行系统
+    void run();
+
+private:
+    // 成员变量
+    std::vector<Aircraft*> aircrafts; // 飞机列表
+    std::vector<Flight*> flights;     // 航班列表
+    std::unordered_map<std::string, Reservation*> reservations; // 预订信息 (哈希表)
+    std::priority_queue<WaitlistEntry, std::vector<WaitlistEntry>, std::greater<WaitlistEntry>> waitlist; // 候补名单 (优先队列)
+    PassengerNode* passengerTree; // 乘客信息 (树)
+    std::unordered_map<std::string, std::vector<Flight*>> flightGraph; // 航班图
+
+    // 初始化数据
+    void initializeData();
+
+    // 主菜单
+    void showMainMenu();
+
+    // 乘客菜单
+    void showPassengerMenu();
+
+    // 管理员菜单
+    void showAdminMenu();
+
+    // 乘客登录
+    bool passengerLogin();
+
+    // 管理员登录
+    bool adminLogin();
+
+    // 乘客功能
+    void bookTicket();
+    void cancelReservation();
+    void confirmReservation();
+    void changeReservation();
+    void searchFlights();
+    void viewMyReservations();
+
+    // 管理员功能
+    void manageAircrafts();
+    void manageFlights();
+    void viewPassengerList();
+    void viewFlightStatus();
+
+    // 辅助函数
+    Flight* findFlight(const std::string& flightNumber);
+    Passenger* findPassenger(const std::string& passportNumber);
+    void addPassenger(Passenger* passenger);
+    void displayPassengers(PassengerNode* node);
+    std::vector<std::vector<Flight*>> findConnectingFlights(const std::string& origin, const std::string& destination);
+    void findConnectingFlightsDFS(const std::string& current, const std::string& destination, std::vector<Flight*>& path, std::vector<bool>& visited, std::vector<std::vector<Flight*>>& result);
+    int getLoyaltyPriority(LoyaltyStatus status);
+    std::string generateReservationNumber();
+};
+
+#endif // RESERVATION_SYSTEM_H
