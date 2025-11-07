@@ -106,6 +106,12 @@ private:
     void findConnectingFlightsDFS(const std::string& current, const std::string& destination, std::vector<Flight*>& path, std::vector<bool>& visited, std::vector<std::vector<Flight*>>& result);
     int getLoyaltyPriority(LoyaltyStatus status);
     std::string generateReservationNumber();
+    
+    // 数据保存函数
+    void saveAllData();
+    void saveAircraftsData();
+    void saveFlightsData();
+    void saveCrewData();
 };
 
 #endif // RESERVATION_SYSTEM_H

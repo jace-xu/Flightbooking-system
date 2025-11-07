@@ -3,46 +3,65 @@
 
 ## 数据管理说明
 
-### 航空数据集中管理
-所有航空公司数据（飞机型号、航班、机组成员）现在集中在独立文件中管理：
+### CSV数据文件管理
+所有航空公司数据（飞机型号、航班、机组成员）使用CSV文件存储，方便编辑和维护：
 
-**数据文件位置**: `src/AirlineData.cpp`
-
-这个文件包含三个主要函数：
-1. `initializeAircrafts()` - 管理所有飞机型号
-2. `initializeFlights()` - 管理所有航班信息  
-3. `initializeCrewMembers()` - 管理所有机组成员
+**数据文件位置**: `data/` 目录
+- `data/aircrafts.csv` - 飞机型号配置
+- `data/flights.csv` - 航班信息
+- `data/crew.csv` - 机组成员信息
 
 ### 如何添加/修改数据
 
 #### 1. 添加新飞机型号
-编辑 `src/AirlineData.cpp` 中的 `initializeAircrafts()` 函数：
-```cpp
-aircrafts.push_back(new Aircraft(
-    "机型名称",        // 如 "B787-9"
-    头等舱行数,       // 如 8
-    商务舱行数,       // 如 32
-    超级经济舱行数,   // 如 8
-    经济舱行数,       // 如 28
-    每行座位数        // 如 9
-));
+编辑 `data/aircrafts.csv` 文件，添加新行：
+```csv
+type,firstClassRows,businessClassRows,premiumEconomyRows,economyClassRows,seatsPerRow
+B787-9,8,28,20,48,9
 ```
+
+**字段说明：**
+- type: 飞机型号（如 B787-9）
+- firstClassRows: 头等舱行数
+- businessClassRows: 商务舱行数
+- premiumEconomyRows: 超级经济舱行数
+- economyClassRows: 经济舱行数
+- seatsPerRow: 每行座位数
 
 #### 2. 添加新航班
-编辑 `src/AirlineData.cpp` 中的 `initializeFlights()` 函数：
-```cpp
-flights.push_back(new Flight(
-    "航班号",         // 如 "CA989"
-    "出发地IATA",    // 如 "PEK"
-    "到达地IATA",    // 如 "LAX"
-    "起飞时间",       // 如 "15:30"
-    "到达时间",       // 如 "11:00" 或 "11:00+1"(跨天)
-    aircrafts[索引]   // 飞机索引
-));
+编辑 `data/flights.csv` 文件，添加新行：
+```csv
+flightNumber,origin,destination,departureTime,arrivalTime,aircraftType
+CA989,PEK,LAX,15:30,11:00,B787-9
 ```
 
+**字段说明：**
+- flightNumber: 航班号（如 CA989）
+- origin: 出发地IATA代码（如 PEK）
+- destination: 目的地IATA代码（如 LAX）
+- departureTime: 起飞时间（如 15:30）
+- arrivalTime: 到达时间（如 11:00 或 11:00+1表示跨天）
+- aircraftType: 飞机型号（必须在aircrafts.csv中存在）
+
 #### 3. 添加机组成员
-编辑 `src/AirlineData.cpp` 中的 `initializeCrewMembers()` 函数。
+编辑 `data/crew.csv` 文件，添加新行：
+```csv
+id,name,role,qualifications
+P001,Captain Zhang Wei,PILOT,"B787-9,B787-8,B787-10,B777-300ER"
+CC001,Flight Attendant Li Na,CABIN_CREW,"A380-800,A350-900,B787-9"
+```
+
+**字段说明：**
+- id: 员工ID（P开头=飞行员，CC开头=乘务员）
+- name: 姓名
+- role: 角色（PILOT 或 CABIN_CREW）
+- qualifications: 资质列表（多个用逗号分隔，需用引号包围）
+
+### CSV文件优势
+- ✅ 简单直观，纯文本格式
+- ✅ 可用Excel、记事本等工具编辑
+- ✅ 不需要重新编译程序即可修改数据
+- ✅ 易于版本控制和备份
 
 ### 座位图说明
 - **4** = 头等舱 (First Class)
