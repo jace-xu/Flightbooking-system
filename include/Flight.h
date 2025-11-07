@@ -5,6 +5,7 @@
 #include <vector>
 #include "Aircraft.h"
 #include "Passenger.h"
+#include "Crew.h"
 
 // 航班类
 class Flight {
@@ -30,6 +31,12 @@ public:
     // 获取飞机信息
     Aircraft* getAircraft() const;
 
+    // 分配机组
+    void assignCrew(const std::vector<Crew*>& crew);
+
+    // 查看机组
+    void viewCrew() const;
+
 private:
     std::string flightNumber;   // 航班号
     std::string origin;         // 出发地
@@ -37,6 +44,7 @@ private:
     std::string departureTime;  // 出发时间
     std::string arrivalTime;    // 到达时间
     Aircraft* aircraft;         // 执飞飞机
+    std::vector<Crew*> assignedCrew; // 分配的机组成员
 };
 
 #endif // FLIGHT_H

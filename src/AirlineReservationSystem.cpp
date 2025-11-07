@@ -1,10 +1,12 @@
 #include "AirlineReservationSystem.h"
+#include "FlightPlan.h"
 #include <iostream>
 #include <algorithm>
 #include <map>
 #include <queue>
 #include <random>
 #include <sstream>
+#include <iomanip>
 
 // 构造函数
 AirlineReservationSystem::AirlineReservationSystem() : passengerTree(nullptr) {
@@ -16,6 +18,7 @@ AirlineReservationSystem::~AirlineReservationSystem() {
     // 释放内存
     for (auto aircraft : aircrafts) delete aircraft;
     for (auto flight : flights) delete flight;
+    for (auto crew : crewMembers) delete crew;
     for (auto const& [key, val] : reservations) delete val;
     // 释放乘客树
     // (这里需要一个辅助函数来递归删除树节点)
@@ -35,6 +38,20 @@ void AirlineReservationSystem::initializeData() {
     flights.push_back(new Flight("CA404", "Chengdu", "Beijing", "19:00", "21:30", aircrafts[2]));
     flights.push_back(new Flight("MU205", "Beijing", "Xi'an", "09:00", "11:00", aircrafts[1]));
     flights.push_back(new Flight("CZ606", "Xi'an", "Guangzhou", "13:00", "15:30", aircrafts[0]));
+
+    // 创建机组成员
+    Crew* pilot1 = new Crew("P001", "Tom Smith", CrewRole::PILOT);
+    pilot1->addQualification("Boeing 737");
+    pilot1->addQualification("Airbus A320");
+    crewMembers.push_back(pilot1);
+
+    Crew* pilot2 = new Crew("P002", "John Williams", CrewRole::PILOT);
+    pilot2->addQualification("Boeing 777");
+    crewMembers.push_back(pilot2);
+
+    crewMembers.push_back(new Crew("C001", "Mary Johnson", CrewRole::CABIN_CREW));
+    crewMembers.push_back(new Crew("C002", "Linda Davis", CrewRole::CABIN_CREW));
+
 
     // 构建航班图
     for (const auto& flight : flights) {
@@ -109,18 +126,24 @@ void AirlineReservationSystem::showAdminMenu() {
     int choice;
     do {
         std::cout << "\n--- Administrator Menu ---" << std::endl;
-        std::cout << "1. Manage aircrafts" << std::endl;
+        std::cout << "1. Manage aircraft models" << std::endl;
         std::cout << "2. Manage flights" << std::endl;
-        std::cout << "3. View passenger list" << std::endl;
-        std::cout << "4. View flight status" << std::endl;
+        std::cout << "3. Manage crew" << std::endl;
+        std::cout << "4. View passenger list" << std::endl;
+        std::cout << "5. View flight status" << std::endl;
+        std::cout << "6. Generate Flight Briefing" << std::endl;
+        std::cout << "7. Generate Flight Plan for Crew" << std::endl;
         std::cout << "0. Back to Main Menu" << std::endl;
         std::cout << "Enter your choice: ";
         std::cin >> choice;
         switch (choice) {
             case 1: manageAircrafts(); break;
             case 2: manageFlights(); break;
-            case 3: viewPassengerList(); break;
-            case 4: viewFlightStatus(); break;
+            case 3: manageCrew(); break;
+            case 4: viewPassengerList(); break;
+            case 5: viewFlightStatus(); break;
+            case 6: generateFlightBriefing(); break;
+            case 7: generateFlightPlan(); break;
             case 0: break;
             default: std::cout << "Invalid choice. Please try again." << std::endl;
         }
@@ -280,20 +303,148 @@ void AirlineReservationSystem::viewMyReservations() {
     }
 }
 
-// 管理飞机
+// 管理飞机型号
 void AirlineReservationSystem::manageAircrafts() {
-    std::cout << "\n--- Aircraft Management ---" << std::endl;
-    for (const auto& aircraft : aircrafts) {
-        std::cout << "- " << aircraft->getType() << std::endl;
+    int choice;
+    std::cout << "\n--- Aircraft Model Management ---" << std::endl;
+    std::cout << "1. Add new aircraft model" << std::endl;
+    std::cout << "2. View all aircraft models" << std::endl;
+    std::cout << "0. Back to Admin Menu" << std::endl;
+    std::cout << "Enter your choice: ";
+    std::cin >> choice;
+
+    switch (choice) {
+        case 1: addAircraftModel(); break;
+        case 2: 
+            std::cout << "\n--- All Aircraft Models ---" << std::endl;
+            for (const auto& aircraft : aircrafts) {
+                std::cout << "- " << aircraft->getType() << " (Total Seats: " << aircraft->getTotalSeats() << ")" << std::endl;
+            }
+            break;
+        case 0: break;
+        default: std::cout << "Invalid choice." << std::endl;
     }
-    // 可以添加增删改飞机的逻辑
 }
+
+// 添加飞机型号
+void AirlineReservationSystem::addAircraftModel() {
+    std::string type;
+    int fc, bc, ec, spr;
+    std::cout << "Enter new aircraft type name: ";
+    std::cin >> type;
+    std::cout << "Enter number of First Class rows: ";
+    std::cin >> fc;
+    std::cout << "Enter number of Business Class rows: ";
+    std::cin >> bc;
+    std::cout << "Enter number of Economy Class rows: ";
+    std::cin >> ec;
+    std::cout << "Enter number of seats per row: ";
+    std::cin >> spr;
+
+    aircrafts.push_back(new Aircraft(type, fc, bc, ec, spr));
+    std::cout << "Aircraft model " << type << " added successfully." << std::endl;
+}
+
 
 // 管理航班
 void AirlineReservationSystem::manageFlights() {
+    int choice;
     std::cout << "\n--- Flight Management ---" << std::endl;
-    searchFlights();
-    // 可以添加增删改航班的逻辑
+    std::cout << "1. Add new flight" << std::endl;
+    std::cout << "2. Remove flight" << std::endl;
+    std::cout << "3. View all flights" << std::endl;
+    std::cout << "0. Back to Admin Menu" << std::endl;
+    std::cout << "Enter your choice: ";
+    std::cin >> choice;
+
+    switch (choice) {
+        case 1: addFlight(); break;
+        case 2: removeFlight(); break;
+        case 3: searchFlights(); break;
+        case 0: break;
+        default: std::cout << "Invalid choice." << std::endl;
+    }
+}
+
+// 添加航班
+void AirlineReservationSystem::addFlight() {
+    std::string fn, origin, dest, dep, arr, acType;
+    std::cout << "Enter new flight number: ";
+    std::cin >> fn;
+    std::cout << "Enter origin: ";
+    std::cin >> origin;
+    std::cout << "Enter destination: ";
+    std::cin >> dest;
+    std::cout << "Enter departure time (HH:MM): ";
+    std::cin >> dep;
+    std::cout << "Enter arrival time (HH:MM): ";
+    std::cin >> arr;
+    std::cout << "Enter aircraft type: ";
+    std::cin >> acType;
+
+    Aircraft* selectedAircraft = nullptr;
+    for (auto& ac : aircrafts) {
+        if (ac->getType() == acType) {
+            selectedAircraft = ac;
+            break;
+        }
+    }
+
+    if (selectedAircraft) {
+        Flight* newFlight = new Flight(fn, origin, dest, dep, arr, selectedAircraft);
+        flights.push_back(newFlight);
+        flightGraph[origin].push_back(newFlight); // 更新图
+        std::cout << "Flight " << fn << " added successfully." << std::endl;
+    } else {
+        std::cout << "Error: Aircraft type '" << acType << "' not found." << std::endl;
+    }
+}
+
+// 删除航班
+void AirlineReservationSystem::removeFlight() {
+    std::string flightNumber;
+    std::cout << "Enter flight number to remove: ";
+    std::cin >> flightNumber;
+
+    // 从主列表删除
+    auto it = std::remove_if(flights.begin(), flights.end(), [&](Flight* flight) {
+        if (flight->getFlightNumber() == flightNumber) {
+            // 从图中删除
+            auto& graphNode = flightGraph[flight->getOrigin()];
+            graphNode.erase(std::remove(graphNode.begin(), graphNode.end(), flight), graphNode.end());
+            delete flight;
+            return true;
+        }
+        return false;
+    });
+
+    if (it != flights.end()) {
+        flights.erase(it, flights.end());
+        std::cout << "Flight " << flightNumber << " removed successfully." << std::endl;
+    } else {
+        std::cout << "Flight " << flightNumber << " not found." << std::endl;
+    }
+}
+
+// 管理机组成员
+void AirlineReservationSystem::manageCrew() {
+    int choice;
+    do {
+        std::cout << "\n--- Crew Management ---" << std::endl;
+        std::cout << "1. Add new crew member" << std::endl;
+        std::cout << "2. View all crew members" << std::endl;
+        std::cout << "3. Assign crew to a flight" << std::endl;
+        std::cout << "0. Back to Admin Menu" << std::endl;
+        std::cout << "Enter your choice: ";
+        std::cin >> choice;
+        switch (choice) {
+            case 1: addCrewMember(); break;
+            case 2: viewCrewMembers(); break;
+            case 3: assignCrewToFlight(); break;
+            case 0: break;
+            default: std::cout << "Invalid choice. Please try again." << std::endl;
+        }
+    } while (choice != 0);
 }
 
 // 查看乘客列表
@@ -311,9 +462,99 @@ void AirlineReservationSystem::viewFlightStatus() {
     Flight* flight = findFlight(flightNumber);
     if (flight) {
         flight->getAircraft()->displaySeatMap();
+        flight->viewCrew();
     } else {
         std::cout << "Flight not found." << std::endl;
     }
+}
+
+// 生成航线飞行简报
+void AirlineReservationSystem::generateFlightBriefing() {
+    std::string flightNumber;
+    std::cout << "Enter flight number for briefing: ";
+    std::cin >> flightNumber;
+
+    Flight* flight = findFlight(flightNumber);
+    if (!flight) {
+        std::cout << "Flight not found." << std::endl;
+        return;
+    }
+
+    std::cout << "\n--- Flight Briefing for " << flightNumber << " ---" << std::endl;
+    std::cout << "Route: " << flight->getOrigin() << " -> " << flight->getDestination() << std::endl;
+    std::cout << "Aircraft: " << flight->getAircraft()->getType() << std::endl;
+    std::cout << "----------------------------------------" << std::endl;
+
+    // 统计预订
+    int fc_booked = 0, bc_booked = 0, ec_booked = 0;
+    std::vector<Passenger*> confirmedPassengers;
+    for (const auto& pair : reservations) {
+        Reservation* res = pair.second;
+        if (res->getFlight() == flight && res->getStatus() == ReservationStatus::CONFIRMED) {
+            confirmedPassengers.push_back(res->getPassenger());
+            switch (res->getSeat()->getType()) {
+                case SeatType::FIRST_CLASS: fc_booked++; break;
+                case SeatType::BUSINESS_CLASS: bc_booked++; break;
+                case SeatType::ECONOMY_CLASS: ec_booked++; break;
+            }
+        }
+    }
+
+    // 统计座位
+    int fc_total = flight->getAircraft()->getSeatCountByType(SeatType::FIRST_CLASS);
+    int bc_total = flight->getAircraft()->getSeatCountByType(SeatType::BUSINESS_CLASS);
+    int ec_total = flight->getAircraft()->getSeatCountByType(SeatType::ECONOMY_CLASS);
+    int total_seats = flight->getAircraft()->getTotalSeats();
+    int total_booked = fc_booked + bc_booked + ec_booked;
+
+    // 显示预订统计
+    std::cout << "Booking Statistics:" << std::endl;
+    if (fc_total > 0) std::cout << "  First Class: " << fc_booked << "/" << fc_total << " (" << std::fixed << std::setprecision(1) << (fc_total > 0 ? (double)fc_booked/fc_total*100 : 0.0) << "%)" << std::endl;
+    if (bc_total > 0) std::cout << "  Business Class: " << bc_booked << "/" << bc_total << " (" << (bc_total > 0 ? (double)bc_booked/bc_total*100 : 0.0) << "%)" << std::endl;
+    if (ec_total > 0) std::cout << "  Economy Class: " << ec_booked << "/" << ec_total << " (" << (ec_total > 0 ? (double)ec_booked/ec_total*100 : 0.0) << "%)" << std::endl;
+    std::cout << "  Total: " << total_booked << "/" << total_seats << " (" << (total_seats > 0 ? (double)total_booked/total_seats*100 : 0.0) << "%)" << std::endl;
+    std::cout << "----------------------------------------" << std::endl;
+
+    // 显示乘客名单
+    std::cout << "Confirmed Passenger Manifest:" << std::endl;
+    if (confirmedPassengers.empty()) {
+        std::cout << "  No confirmed passengers." << std::endl;
+    } else {
+        for (const auto& p : confirmedPassengers) {
+            std::cout << "  - " << p->getName() << " (Passport: " << p->getPassportNumber() << ")" << std::endl;
+        }
+    }
+    std::cout << "----------------------------------------" << std::endl;
+
+    // 显示机组
+    flight->viewCrew();
+    std::cout << "--- End of Briefing ---" << std::endl;
+}
+
+// 生成飞行计划
+void AirlineReservationSystem::generateFlightPlan() {
+    std::string flightNumber;
+    std::cout << "Enter flight number for flight plan: ";
+    std::cin >> flightNumber;
+
+    Flight* flight = findFlight(flightNumber);
+    if (!flight) {
+        std::cout << "Flight not found." << std::endl;
+        return;
+    }
+
+    FlightPlan plan(flight);
+
+    // 查找备降机场 (从目的地出发的直飞航班)
+    std::vector<std::string> alternates;
+    if (flightGraph.count(flight->getDestination())) {
+        for (const auto& f : flightGraph.at(flight->getDestination())) {
+            alternates.push_back(f->getDestination());
+        }
+    }
+    plan.setAlternateAirports(alternates);
+
+    plan.display();
 }
 
 // 查找航班
@@ -373,6 +614,112 @@ void AirlineReservationSystem::displayPassengers(PassengerNode* node) {
     displayPassengers(node->left);
     std::cout << "Name: " << node->passenger->getName() << ", Passport: " << node->passenger->getPassportNumber() << std::endl;
     displayPassengers(node->right);
+}
+
+// 添加机组成员
+void AirlineReservationSystem::addCrewMember() {
+    std::string id, name;
+    int roleChoice;
+    std::cout << "Enter crew ID: ";
+    std::cin >> id;
+    std::cout << "Enter crew name: ";
+    std::cin >> name;
+    std::cout << "Select role (1: Pilot, 2: Cabin Crew): ";
+    std::cin >> roleChoice;
+    CrewRole role = (roleChoice == 1) ? CrewRole::PILOT : CrewRole::CABIN_CREW;
+
+    Crew* newCrew = new Crew(id, name, role);
+
+    if (role == CrewRole::PILOT) {
+        int numQualifications;
+        std::cout << "Enter number of aircraft qualifications: ";
+        std::cin >> numQualifications;
+        for (int i = 0; i < numQualifications; ++i) {
+            std::string acType;
+            std::cout << "Enter qualified aircraft type " << i + 1 << ": ";
+            std::cin >> acType;
+            newCrew->addQualification(acType);
+        }
+    }
+
+    crewMembers.push_back(newCrew);
+    std::cout << "Crew member " << name << " added successfully." << std::endl;
+}
+
+// 查看所有机组成员
+void AirlineReservationSystem::viewCrewMembers() {
+    std::cout << "\n--- All Crew Members ---" << std::endl;
+    for (const auto& member : crewMembers) {
+        std::cout << "ID: " << member->getId() << ", Name: " << member->getName()
+                  << ", Role: " << (member->getRole() == CrewRole::PILOT ? "Pilot" : "Cabin Crew") << std::endl;
+        if (member->getRole() == CrewRole::PILOT) {
+            const auto& qualifications = member->getQualifications();
+            if (!qualifications.empty()) {
+                std::cout << "  Qualifications: ";
+                for (const auto& type : qualifications) {
+                    std::cout << type << " ";
+                }
+                std::cout << std::endl;
+            }
+        }
+    }
+}
+
+// 分配机组到航班
+void AirlineReservationSystem::assignCrewToFlight() {
+    std::string flightNumber;
+    std::cout << "Enter flight number to assign crew: ";
+    std::cin >> flightNumber;
+
+    Flight* flight = findFlight(flightNumber);
+    if (!flight) {
+        std::cout << "Flight not found." << std::endl;
+        return;
+    }
+
+    std::cout << "Assigning crew for flight " << flight->getFlightNumber()
+              << " on aircraft " << flight->getAircraft()->getType() << std::endl;
+
+    std::vector<Crew*> assigned;
+    std::string crewId;
+    std::cout << "Enter crew IDs to assign (enter 'done' to finish):" << std::endl;
+
+    while (std::cin >> crewId && crewId != "done") {
+        Crew* member = nullptr;
+        for (auto& m : crewMembers) {
+            if (m->getId() == crewId) {
+                member = m;
+                break;
+            }
+        }
+
+        if (member) {
+            // 检查机长资质
+            if (member->getRole() == CrewRole::PILOT) {
+                bool qualified = false;
+                for (const auto& type : member->getQualifications()) {
+                    if (type == flight->getAircraft()->getType()) {
+                        qualified = true;
+                        break;
+                    }
+                }
+                if (qualified) {
+                    assigned.push_back(member);
+                    std::cout << "Pilot " << member->getName() << " assigned." << std::endl;
+                } else {
+                    std::cout << "Error: Pilot " << member->getName() << " is not qualified for " << flight->getAircraft()->getType() << "." << std::endl;
+                }
+            } else {
+                assigned.push_back(member);
+                std::cout << "Cabin crew " << member->getName() << " assigned." << std::endl;
+            }
+        } else {
+            std::cout << "Crew member with ID " << crewId << " not found." << std::endl;
+        }
+    }
+
+    flight->assignCrew(assigned);
+    std::cout << "Crew assignment for flight " << flightNumber << " completed." << std::endl;
 }
 
 // 查找转机航班 (BFS/DFS)

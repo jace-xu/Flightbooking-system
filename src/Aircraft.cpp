@@ -82,3 +82,22 @@ Seat* Aircraft::getSeat(int row, char col) {
     }
     return nullptr;
 }
+
+// 获取总座位数
+int Aircraft::getTotalSeats() const {
+    return (firstClassRows + businessClassRows + economyClassRows) * seatsPerRow;
+}
+
+// 按类型获取座位数
+int Aircraft::getSeatCountByType(SeatType type) const {
+    switch (type) {
+        case SeatType::FIRST_CLASS:
+            return firstClassRows * seatsPerRow;
+        case SeatType::BUSINESS_CLASS:
+            return businessClassRows * seatsPerRow;
+        case SeatType::ECONOMY_CLASS:
+            return economyClassRows * seatsPerRow;
+        default:
+            return 0;
+    }
+}

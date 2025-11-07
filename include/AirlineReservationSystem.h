@@ -9,6 +9,8 @@
 #include "Passenger.h"
 #include "Reservation.h"
 #include "Aircraft.h"
+#include "Crew.h"
+#include "FlightPlan.h"
 
 // 乘客树节点
 struct PassengerNode {
@@ -48,6 +50,7 @@ private:
     // 成员变量
     std::vector<Aircraft*> aircrafts; // 飞机列表
     std::vector<Flight*> flights;     // 航班列表
+    std::vector<Crew*> crewMembers;   // 机组成员列表
     std::unordered_map<std::string, Reservation*> reservations; // 预订信息 (哈希表)
     std::priority_queue<WaitlistEntry, std::vector<WaitlistEntry>, std::greater<WaitlistEntry>> waitlist; // 候补名单 (优先队列)
     PassengerNode* passengerTree; // 乘客信息 (树)
@@ -64,6 +67,9 @@ private:
 
     // 管理员菜单
     void showAdminMenu();
+    void manageCrew();
+    void manageAircrafts();
+    void manageFlights();
 
     // 乘客登录
     bool passengerLogin();
@@ -80,16 +86,22 @@ private:
     void viewMyReservations();
 
     // 管理员功能
-    void manageAircrafts();
-    void manageFlights();
     void viewPassengerList();
     void viewFlightStatus();
+    void generateFlightBriefing();
+    void generateFlightPlan();
 
     // 辅助函数
     Flight* findFlight(const std::string& flightNumber);
     Passenger* findPassenger(const std::string& passportNumber);
     void addPassenger(Passenger* passenger);
     void displayPassengers(PassengerNode* node);
+    void addAircraftModel();
+    void addFlight();
+    void removeFlight();
+    void addCrewMember();
+    void viewCrewMembers();
+    void assignCrewToFlight();
     std::vector<std::vector<Flight*>> findConnectingFlights(const std::string& origin, const std::string& destination);
     void findConnectingFlightsDFS(const std::string& current, const std::string& destination, std::vector<Flight*>& path, std::vector<bool>& visited, std::vector<std::vector<Flight*>>& result);
     int getLoyaltyPriority(LoyaltyStatus status);

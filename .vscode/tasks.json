@@ -24,10 +24,6 @@
                 "panel": "shared",
                 "showReuseMessage": true,
                 "clear": false
-            },
-            "postLaunchTask": {
-                "command": ".\\airline_reservation.exe",
-                "type": "shell"
             }
         }
     ]

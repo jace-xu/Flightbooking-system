@@ -26,6 +26,12 @@ public:
     // 获取座位
     Seat* getSeat(int row, char col);
 
+    // 获取总座位数
+    int getTotalSeats() const;
+
+    // 按类型获取座位数
+    int getSeatCountByType(SeatType type) const;
+
 private:
     std::string type; // 飞机型号
     std::vector<std::vector<Seat>> seats; // 座位图 (二维数组)
