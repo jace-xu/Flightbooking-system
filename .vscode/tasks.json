@@ -11,7 +11,9 @@
                 "-I",
                 "include",
                 "-o",
-                "airline_reservation.exe"
+                "airline_reservation.exe",
+                "-static-libgcc",
+                "-static-libstdc++"
             ],
             "group": {
                 "kind": "build",

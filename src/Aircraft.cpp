@@ -2,10 +2,10 @@
 #include <iostream>
 
 // 构造函数
-Aircraft::Aircraft(const std::string& type, int firstClassRows, int businessClassRows, int economyClassRows, int seatsPerRow)
-    : type(type), firstClassRows(firstClassRows), businessClassRows(businessClassRows), economyClassRows(economyClassRows), seatsPerRow(seatsPerRow) {
+Aircraft::Aircraft(const std::string& type, int firstClassRows, int businessClassRows, int premiumEconomyRows, int economyClassRows, int seatsPerRow)
+    : type(type), firstClassRows(firstClassRows), businessClassRows(businessClassRows), premiumEconomyRows(premiumEconomyRows), economyClassRows(economyClassRows), seatsPerRow(seatsPerRow) {
     // 初始化座位
-    int totalRows = firstClassRows + businessClassRows + economyClassRows;
+    int totalRows = firstClassRows + businessClassRows + premiumEconomyRows + economyClassRows;
     for (int i = 0; i < totalRows; ++i) {
         std::vector<Seat> rowSeats;
         SeatType seatType;
@@ -13,6 +13,8 @@ Aircraft::Aircraft(const std::string& type, int firstClassRows, int businessClas
             seatType = SeatType::FIRST_CLASS;
         } else if (i < firstClassRows + businessClassRows) {
             seatType = SeatType::BUSINESS_CLASS;
+        } else if (i < firstClassRows + businessClassRows + premiumEconomyRows) {
+            seatType = SeatType::PREMIUM_ECONOMY;
         } else {
             seatType = SeatType::ECONOMY_CLASS;
         }
@@ -31,6 +33,8 @@ std::string Aircraft::getType() const {
 // 显示座位图
 void Aircraft::displaySeatMap() const {
     std::cout << "Seat Map for " << type << std::endl;
+    std::cout << "Legend: 4=First Class, 3=Business, 2=Premium Economy, 1=Economy, 0=Occupied" << std::endl;
+    
     // 打印列号
     std::cout << "   ";
     for (int j = 0; j < seatsPerRow; ++j) {
@@ -39,12 +43,32 @@ void Aircraft::displaySeatMap() const {
     std::cout << std::endl;
 
     for (int i = 0; i < seats.size(); ++i) {
-        std::cout << i + 1 << "  ";
+        // 打印行号
+        if (i + 1 < 10) {
+            std::cout << " " << i + 1 << " ";
+        } else {
+            std::cout << i + 1 << " ";
+        }
+        
         for (const auto& seat : seats[i]) {
             if (seat.isBooked()) {
-                std::cout << "X ";
+                std::cout << "0 ";  // 已被占用
             } else {
-                std::cout << "O ";
+                // 根据座位类型显示不同数字
+                switch (seat.getType()) {
+                    case SeatType::FIRST_CLASS:
+                        std::cout << "4 ";
+                        break;
+                    case SeatType::BUSINESS_CLASS:
+                        std::cout << "3 ";
+                        break;
+                    case SeatType::PREMIUM_ECONOMY:
+                        std::cout << "2 ";
+                        break;
+                    case SeatType::ECONOMY_CLASS:
+                        std::cout << "1 ";
+                        break;
+                }
             }
         }
         std::cout << std::endl;
@@ -85,7 +109,7 @@ Seat* Aircraft::getSeat(int row, char col) {
 
 // 获取总座位数
 int Aircraft::getTotalSeats() const {
-    return (firstClassRows + businessClassRows + economyClassRows) * seatsPerRow;
+    return (firstClassRows + businessClassRows + premiumEconomyRows + economyClassRows) * seatsPerRow;
 }
 
 // 按类型获取座位数
@@ -95,6 +119,8 @@ int Aircraft::getSeatCountByType(SeatType type) const {
             return firstClassRows * seatsPerRow;
         case SeatType::BUSINESS_CLASS:
             return businessClassRows * seatsPerRow;
+        case SeatType::PREMIUM_ECONOMY:
+            return premiumEconomyRows * seatsPerRow;
         case SeatType::ECONOMY_CLASS:
             return economyClassRows * seatsPerRow;
         default:

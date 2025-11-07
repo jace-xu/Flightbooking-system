@@ -1,5 +1,6 @@
 #include "AirlineReservationSystem.h"
 #include "FlightPlan.h"
+#include "AirlineData.h"
 #include <iostream>
 #include <algorithm>
 #include <map>
@@ -26,34 +27,12 @@ AirlineReservationSystem::~AirlineReservationSystem() {
 
 // 初始化数据
 void AirlineReservationSystem::initializeData() {
-    // 创建飞机型号
-    aircrafts.push_back(new Aircraft("Boeing 737", 4, 8, 20, 6));
-    aircrafts.push_back(new Aircraft("Airbus A320", 0, 12, 24, 6));
-    aircrafts.push_back(new Aircraft("Boeing 777", 8, 16, 30, 9));
+    // 使用 AirlineData 类初始化所有数据
+    AirlineData::initializeAircrafts(aircrafts);
+    AirlineData::initializeFlights(flights, aircrafts);
+    AirlineData::initializeCrewMembers(crewMembers);
 
-    // 创建航班
-    flights.push_back(new Flight("CA101", "Beijing", "Shanghai", "08:00", "10:00", aircrafts[0]));
-    flights.push_back(new Flight("MU5102", "Shanghai", "Guangzhou", "12:00", "14:30", aircrafts[1]));
-    flights.push_back(new Flight("CZ303", "Guangzhou", "Chengdu", "15:00", "17:00", aircrafts[0]));
-    flights.push_back(new Flight("CA404", "Chengdu", "Beijing", "19:00", "21:30", aircrafts[2]));
-    flights.push_back(new Flight("MU205", "Beijing", "Xi'an", "09:00", "11:00", aircrafts[1]));
-    flights.push_back(new Flight("CZ606", "Xi'an", "Guangzhou", "13:00", "15:30", aircrafts[0]));
-
-    // 创建机组成员
-    Crew* pilot1 = new Crew("P001", "Tom Smith", CrewRole::PILOT);
-    pilot1->addQualification("Boeing 737");
-    pilot1->addQualification("Airbus A320");
-    crewMembers.push_back(pilot1);
-
-    Crew* pilot2 = new Crew("P002", "John Williams", CrewRole::PILOT);
-    pilot2->addQualification("Boeing 777");
-    crewMembers.push_back(pilot2);
-
-    crewMembers.push_back(new Crew("C001", "Mary Johnson", CrewRole::CABIN_CREW));
-    crewMembers.push_back(new Crew("C002", "Linda Davis", CrewRole::CABIN_CREW));
-
-
-    // 构建航班图
+    // 构建航班图 (用于转机搜索)
     for (const auto& flight : flights) {
         flightGraph[flight->getOrigin()].push_back(flight);
     }
@@ -329,19 +308,21 @@ void AirlineReservationSystem::manageAircrafts() {
 // 添加飞机型号
 void AirlineReservationSystem::addAircraftModel() {
     std::string type;
-    int fc, bc, ec, spr;
+    int fc, bc, pe, ec, spr;
     std::cout << "Enter new aircraft type name: ";
     std::cin >> type;
     std::cout << "Enter number of First Class rows: ";
     std::cin >> fc;
     std::cout << "Enter number of Business Class rows: ";
     std::cin >> bc;
+    std::cout << "Enter number of Premium Economy rows: ";
+    std::cin >> pe;
     std::cout << "Enter number of Economy Class rows: ";
     std::cin >> ec;
     std::cout << "Enter number of seats per row: ";
     std::cin >> spr;
 
-    aircrafts.push_back(new Aircraft(type, fc, bc, ec, spr));
+    aircrafts.push_back(new Aircraft(type, fc, bc, pe, ec, spr));
     std::cout << "Aircraft model " << type << " added successfully." << std::endl;
 }
 

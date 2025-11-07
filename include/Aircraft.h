@@ -9,7 +9,7 @@
 class Aircraft {
 public:
     // 构造函数
-    Aircraft(const std::string& type, int firstClassRows, int businessClassRows, int economyClassRows, int seatsPerRow);
+    Aircraft(const std::string& type, int firstClassRows, int businessClassRows, int premiumEconomyRows, int economyClassRows, int seatsPerRow);
 
     // 获取飞机型号
     std::string getType() const;
@@ -37,6 +37,7 @@ private:
     std::vector<std::vector<Seat>> seats; // 座位图 (二维数组)
     int firstClassRows;
     int businessClassRows;
+    int premiumEconomyRows;
     int economyClassRows;
     int seatsPerRow;
 };

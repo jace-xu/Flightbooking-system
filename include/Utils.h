@@ -7,9 +7,10 @@
 
 // 定义座位类型
 enum class SeatType {
-    FIRST_CLASS,
-    BUSINESS_CLASS,
-    ECONOMY_CLASS
+    FIRST_CLASS,        // 头等舱
+    BUSINESS_CLASS,     // 商务舱
+    PREMIUM_ECONOMY,    // 超级经济舱
+    ECONOMY_CLASS       // 经济舱
 };
 
 // 定义预订状态
