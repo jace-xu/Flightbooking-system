@@ -9,30 +9,39 @@
 #include "Flight.h"
 #include "Crew.h"
 
-// 简单的JSON数据加载器类
+// CSV数据加载器类
 class DataLoader {
 public:
-    // 从JSON文件加载飞机数据
+    // 从CSV文件加载飞机数据
     static bool loadAircrafts(const std::string& filename, std::vector<Aircraft*>& aircrafts);
     
-    // 从JSON文件加载航班数据
+    // 从CSV文件加载航班数据
     static bool loadFlights(const std::string& filename, std::vector<Flight*>& flights, const std::vector<Aircraft*>& aircrafts);
     
-    // 从JSON文件加载机组成员数据
+    // 从CSV文件加载机组成员数据
     static bool loadCrewMembers(const std::string& filename, std::vector<Crew*>& crewMembers);
 
+    // 保存飞机数据到CSV文件
+    static bool saveAircrafts(const std::string& filename, const std::vector<Aircraft*>& aircrafts);
+    
+    // 保存航班数据到CSV文件
+    static bool saveFlights(const std::string& filename, const std::vector<Flight*>& flights);
+    
+    // 保存机组成员数据到CSV文件
+    static bool saveCrewMembers(const std::string& filename, const std::vector<Crew*>& crewMembers);
+
 private:
-    // 辅助函数:去除字符串首尾空格
+    // 辅助函数:去除字符串首尾空格和引号
     static std::string trim(const std::string& str);
     
-    // 辅助函数:提取JSON字符串值
-    static std::string extractStringValue(const std::string& line);
-    
-    // 辅助函数:提取JSON整数值
-    static int extractIntValue(const std::string& line);
+    // 辅助函数:解析CSV行
+    static std::vector<std::string> parseCSVLine(const std::string& line);
     
     // 辅助函数:查找飞机索引
     static int findAircraftIndex(const std::string& aircraftType, const std::vector<Aircraft*>& aircrafts);
+    
+    // 辅助函数:转义CSV字段(处理包含逗号的字段)
+    static std::string escapeCSVField(const std::string& field);
 };
 
 #endif // DATA_LOADER_H

@@ -2,17 +2,19 @@
 
 ## ✅ 已完成的改进
 
-### 1. 创建独立的航空数据管理文件
+### 1. 使用CSV文件管理数据
 
-**新文件**:
-- `include/AirlineData.h` - 数据管理类声明
-- `src/AirlineData.cpp` - 所有航空数据的集中管理
+**数据文件**:
+- `data/aircrafts.csv` - 所有飞机型号
+- `data/flights.csv` - 所有航班信息
+- `data/crew.csv` - 所有机组成员
 
 **优势**:
-- ✅ 数据与业务逻辑分离
-- ✅ 更容易维护和修改
-- ✅ 不需要修改其他功能代码
-- ✅ 添加新数据时只需编辑一个文件
+- ✅ 简单直观，纯文本格式
+- ✅ 可用Excel、记事本等工具编辑
+- ✅ 不需要重新编译程序即可修改数据
+- ✅ 易于版本控制和备份
+- ✅ 原生C++支持，不容易出错
 
 ### 2. 新增超级经济舱 (Premium Economy)
 
@@ -48,18 +50,15 @@ O = 可用
 
 ### 4. 更新所有飞机配置
 
-所有26个飞机型号都已更新为四舱配置，包括合理的超级经济舱座位数。
+22个飞机型号使用CSV格式存储，包括合理的超级经济舱座位配置。
 
 ### 5. 完善文档
 
 **新文档**:
-- `DATA_MANAGEMENT_GUIDE.md` - 数据管理快速指南
-- `AIRCRAFT_DATABASE.md` - 飞机型号详细资料
-- `AIRPORT_DATABASE.md` - 机场详细信息
-- `MAINTENANCE_GUIDE.md` - 系统维护指南
+- `DATA_MANAGEMENT_GUIDE.md` - 数据管理快速指南（已更新为CSV说明）
 
 **更新文档**:
-- `README.md` - 新增数据管理说明
+- `README.md` - 新增CSV数据管理说明
 
 ---
 
@@ -68,19 +67,21 @@ O = 可用
 ```
 project/
 ├── include/                     # 头文件
-│   ├── AirlineData.h          # ⭐ 新增：数据管理类
+│   ├── DataLoader.h           # CSV数据加载器
 │   ├── Aircraft.h             # 已更新
 │   ├── Utils.h                # 已更新
 │   └── ...
 ├── src/                        # 源文件
-│   ├── AirlineData.cpp        # ⭐ 新增：数据集中管理
+│   ├── DataLoader.cpp         # CSV解析实现
+│   ├── AirlineData.cpp        # 数据初始化（含备用数据）
 │   ├── Aircraft.cpp           # 已更新
-│   ├── AirlineReservationSystem.cpp  # 已简化
+│   ├── AirlineReservationSystem.cpp
 │   └── ...
-├── DATA_MANAGEMENT_GUIDE.md   # ⭐ 新增
-├── AIRCRAFT_DATABASE.md       # ⭐ 新增
-├── AIRPORT_DATABASE.md        # ⭐ 新增
-├── MAINTENANCE_GUIDE.md       # ⭐ 新增
+├── data/                       # ⭐ CSV数据文件
+│   ├── aircrafts.csv          # 飞机型号
+│   ├── flights.csv            # 航班信息
+│   └── crew.csv               # 机组成员
+├── DATA_MANAGEMENT_GUIDE.md   # 数据管理指南
 └── README.md                  # 已更新
 ```
 
@@ -90,11 +91,13 @@ project/
 
 ### 修改航空数据（最常用）
 
-**唯一需要编辑的文件**: `src/AirlineData.cpp`
+**编辑CSV文件**: 
 
-1. **添加飞机** → 编辑 `initializeAircrafts()` 函数
-2. **添加航班** → 编辑 `initializeFlights()` 函数
-3. **添加机组** → 编辑 `initializeCrewMembers()` 函数
+1. **添加飞机** → 编辑 `data/aircrafts.csv`
+2. **添加航班** → 编辑 `data/flights.csv`
+3. **添加机组** → 编辑 `data/crew.csv`
+
+无需重新编译，直接运行程序即可！
 
 ### 编译运行
 

@@ -1,6 +1,7 @@
 #include "AirlineReservationSystem.h"
 #include "FlightPlan.h"
 #include "AirlineData.h"
+#include "DataLoader.h"
 #include <iostream>
 #include <algorithm>
 #include <map>
@@ -324,6 +325,9 @@ void AirlineReservationSystem::addAircraftModel() {
 
     aircrafts.push_back(new Aircraft(type, fc, bc, pe, ec, spr));
     std::cout << "Aircraft model " << type << " added successfully." << std::endl;
+    
+    // 保存到CSV文件
+    saveAircraftsData();
 }
 
 
@@ -376,6 +380,9 @@ void AirlineReservationSystem::addFlight() {
         flights.push_back(newFlight);
         flightGraph[origin].push_back(newFlight); // 更新图
         std::cout << "Flight " << fn << " added successfully." << std::endl;
+        
+        // 保存到CSV文件
+        saveFlightsData();
     } else {
         std::cout << "Error: Aircraft type '" << acType << "' not found." << std::endl;
     }
@@ -402,6 +409,9 @@ void AirlineReservationSystem::removeFlight() {
     if (it != flights.end()) {
         flights.erase(it, flights.end());
         std::cout << "Flight " << flightNumber << " removed successfully." << std::endl;
+        
+        // 保存到CSV文件
+        saveFlightsData();
     } else {
         std::cout << "Flight " << flightNumber << " not found." << std::endl;
     }
@@ -625,6 +635,9 @@ void AirlineReservationSystem::addCrewMember() {
 
     crewMembers.push_back(newCrew);
     std::cout << "Crew member " << name << " added successfully." << std::endl;
+    
+    // 保存到CSV文件
+    saveCrewData();
 }
 
 // 查看所有机组成员
@@ -768,4 +781,26 @@ std::string AirlineReservationSystem::generateReservationNumber() {
         ss << chars[distribution(generator)];
     }
     return ss.str();
+}
+
+// 保存所有数据到CSV文件
+void AirlineReservationSystem::saveAllData() {
+    saveAircraftsData();
+    saveFlightsData();
+    saveCrewData();
+}
+
+// 保存飞机数据
+void AirlineReservationSystem::saveAircraftsData() {
+    DataLoader::saveAircrafts("data/aircrafts.csv", aircrafts);
+}
+
+// 保存航班数据
+void AirlineReservationSystem::saveFlightsData() {
+    DataLoader::saveFlights("data/flights.csv", flights);
+}
+
+// 保存机组成员数据
+void AirlineReservationSystem::saveCrewData() {
+    DataLoader::saveCrewMembers("data/crew.csv", crewMembers);
 }

@@ -1,18 +1,18 @@
 # 航空数据管理快速指南
 # Quick Guide for Airline Data Management
 
-**⚠️ 重要提示**: 所有航空数据现在集中在一个独立文件中管理！
+**⚠️ 重要提示**: 所有航空数据使用CSV文件管理，简单易用！
 
 ---
 
 ## 📁 数据文件位置
 
-**主数据文件**: `src/AirlineData.cpp`
+**数据文件夹**: `data/`
 
-这是唯一需要编辑航空数据的文件！包含：
-- ✈️ 所有飞机型号
-- 🛫 所有航班信息
-- 👨‍✈️ 所有机组成员
+包含三个CSV文件：
+- ✈️ `aircrafts.csv` - 所有飞机型号
+- 🛫 `flights.csv` - 所有航班信息
+- 👨‍✈️ `crew.csv` - 所有机组成员
 
 ---
 
@@ -20,12 +20,27 @@
 
 ### 1️⃣ 添加新飞机型号
 
-**文件**: `src/AirlineData.cpp`  
-**函数**: `initializeAircrafts()`
+**文件**: `data/aircrafts.csv`
 
-```cpp
-aircrafts.push_back(new Aircraft(
-    "B787-9",     // 机型名称
+**CSV格式**:
+```csv
+type,firstClassRows,businessClassRows,premiumEconomyRows,economyClassRows,seatsPerRow
+B787-9,8,28,20,48,9
+```
+
+**字段说明**:
+- `type`: 飞机型号名称
+- `firstClassRows`: 头等舱行数
+- `businessClassRows`: 商务舱行数
+- `premiumEconomyRows`: 超级经济舱行数
+- `economyClassRows`: 经济舱行数
+- `seatsPerRow`: 每行座位数
+
+**操作步骤**:
+1. 用Excel或文本编辑器打开 `data/aircrafts.csv`
+2. 在最后添加新的一行
+3. 保存文件
+4. 重新运行程序即可
     8,            // 头等舱行数
     32,           // 商务舱行数  
     8,            // 超级经济舱行数 ⭐新增
@@ -41,19 +56,28 @@ aircrafts.push_back(new Aircraft(
 
 ### 2️⃣ 添加新航班
 
-**文件**: `src/AirlineData.cpp`  
-**函数**: `initializeFlights()`
+**文件**: `data/flights.csv`
 
-```cpp
-flights.push_back(new Flight(
-    "CA989",        // 航班号 (航空公司代码+数字)
-    "PEK",          // 出发地IATA代码
-    "LAX",          // 到达地IATA代码
-    "15:30",        // 起飞时间 (HH:MM)
-    "11:00",        // 到达时间 (HH:MM 或 HH:MM+1跨天)
-    aircrafts[24]   // 飞机索引 ⭐对应上面的飞机
-));
+**CSV格式**:
+```csv
+flightNumber,origin,destination,departureTime,arrivalTime,aircraftType
+CA989,PEK,LAX,15:30,11:00,B787-9
 ```
+
+**字段说明**:
+- `flightNumber`: 航班号（航空公司代码+数字）
+- `origin`: 出发地IATA代码（3字母）
+- `destination`: 目的地IATA代码（3字母）
+- `departureTime`: 起飞时间（HH:MM格式）
+- `arrivalTime`: 到达时间（HH:MM或HH:MM+1表示跨天）
+- `aircraftType`: 飞机型号（必须在aircrafts.csv中存在）
+
+**操作步骤**:
+1. 用Excel或文本编辑器打开 `data/flights.csv`
+2. 在最后添加新的一行
+3. 确保aircraftType在aircrafts.csv中存在
+4. 保存文件
+5. 重新运行程序即可
 
 **常用航空公司代码**:
 - CA = 中国国际航空
@@ -69,25 +93,28 @@ flights.push_back(new Flight(
 
 ### 3️⃣ 添加机组成员
 
-**文件**: `src/AirlineData.cpp`  
-**函数**: `initializeCrewMembers()`
+**文件**: `data/crew.csv`
 
-#### 飞行员（需要机型资质）:
-```cpp
-Crew* pilot = new Crew("P007", "Captain Name", CrewRole::PILOT);
-pilot->addQualification("B787-9");
-pilot->addQualification("B777-300ER");
-crewMembers.push_back(pilot);
+**CSV格式**:
+```csv
+id,name,role,qualifications
+P001,Captain Zhang Wei,PILOT,"B787-9,B787-8,B787-10,B777-300ER"
+CC001,Flight Attendant Li Na,CABIN_CREW,"A380-800,A350-900,B787-9"
 ```
 
-#### 乘务员（无需机型资质）:
-```cpp
-crewMembers.push_back(new Crew(
-    "C111",                  // 员工ID
-    "FA Jessica Wang",       // 姓名
-    CrewRole::CABIN_CREW    // 角色
-));
-```
+**字段说明**:
+- `id`: 员工ID（P开头=飞行员，CC开头=乘务员）
+- `name`: 姓名
+- `role`: 角色（PILOT 或 CABIN_CREW）
+- `qualifications`: 资质列表（多个用逗号分隔，需用引号包围）
+
+**操作步骤**:
+1. 用Excel或文本编辑器打开 `data/crew.csv`
+2. 在最后添加新的一行
+3. 飞行员需要填写资质（可驾驶的飞机型号）
+4. 乘务员的资质可以为空或填写培训过的机型
+5. 保存文件
+6. 重新运行程序即可
 
 ---
 
@@ -115,41 +142,31 @@ crewMembers.push_back(new Crew(
 
 ---
 
-## 🗂️ 当前飞机索引参考
+## � CSV文件优势
 
-### 空客系列 (Airbus)
-```cpp
-[0]  A319-100
-[1]  A320-200
-[2]  A320neo
-[3]  A321-200
-[4]  A321neo
-[5]  A321LR
-[6]  A321XLR
-[7]  A330-200
-[8]  A330-300
-[9]  A330-900neo
-[10] A350-900
-[11] A350-1000
-[12] A380-800
-```
+✅ **简单直观** - 纯文本格式，易于理解  
+✅ **Excel兼容** - 可直接用Excel打开编辑  
+✅ **无需编译** - 修改数据后直接运行程序  
+✅ **易于备份** - 直接复制CSV文件即可  
+✅ **版本控制友好** - 适合Git等版本控制系统  
 
-### 波音系列 (Boeing)
-```cpp
-[13] B737-700
-[14] B737-800
-[15] B737-900ER
-[16] B737 MAX 8
-[17] B737 MAX 9
-[18] B747-400
-[19] B747-8
-[20] B767-300ER
-[21] B777-200ER
-[22] B777-300ER
-[23] B787-8
-[24] B787-9
-[25] B787-10
-```
+---
+
+## ⚠️ 注意事项
+
+1. **CSV格式要求**
+   - 第一行是标题行，不要删除
+   - 字段用逗号分隔
+   - 包含逗号的字段需要用引号包围（如资质列表）
+   
+2. **数据一致性**
+   - flights.csv中的aircraftType必须在aircrafts.csv中存在
+   - 机场代码应使用标准的3字母IATA代码
+   - 时间格式统一为 "HH:MM"
+
+3. **编码格式**
+   - 建议使用UTF-8编码保存CSV文件
+   - 避免使用Excel的默认编码（可能导致中文乱码）
 
 ---
 
