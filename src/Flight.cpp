@@ -3,7 +3,7 @@
 
 // 构造函数
 Flight::Flight(const std::string& flightNumber, const std::string& origin, const std::string& destination, const std::string& departureTime, const std::string& arrivalTime, Aircraft* aircraft)
-    : flightNumber(flightNumber), origin(origin), destination(destination), departureTime(departureTime), arrivalTime(arrivalTime), aircraft(aircraft) {}
+    : flightNumber(flightNumber), origin(origin), destination(destination), departureTime(departureTime), arrivalTime(arrivalTime), aircraft(aircraft), estimatedFuel(0.0) {}
 
 // 获取航班号
 std::string Flight::getFlightNumber() const {
@@ -33,6 +33,56 @@ std::string Flight::getArrivalTime() const {
 // 获取飞机信息
 Aircraft* Flight::getAircraft() const {
     return aircraft;
+}
+
+// 获取航路
+std::string Flight::getRoute() const {
+    return route;
+}
+
+// 获取巡航高度
+std::string Flight::getCruisingAltitude() const {
+    return cruisingAltitude;
+}
+
+// 获取巡航速度
+std::string Flight::getCruisingSpeed() const {
+    return cruisingSpeed;
+}
+
+// 获取预计燃油
+double Flight::getEstimatedFuel() const {
+    return estimatedFuel;
+}
+
+// 获取备降机场
+std::vector<std::string> Flight::getAlternateAirports() const {
+    return alternateAirports;
+}
+
+// 设置航路
+void Flight::setRoute(const std::string& route) {
+    this->route = route;
+}
+
+// 设置巡航高度
+void Flight::setCruisingAltitude(const std::string& altitude) {
+    this->cruisingAltitude = altitude;
+}
+
+// 设置巡航速度
+void Flight::setCruisingSpeed(const std::string& speed) {
+    this->cruisingSpeed = speed;
+}
+
+// 设置预计燃油
+void Flight::setEstimatedFuel(double fuel) {
+    this->estimatedFuel = fuel;
+}
+
+// 设置备降机场
+void Flight::setAlternateAirports(const std::vector<std::string>& airports) {
+    this->alternateAirports = airports;
 }
 
 // 分配机组

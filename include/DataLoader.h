@@ -8,6 +8,8 @@
 #include "Aircraft.h"
 #include "Flight.h"
 #include "Crew.h"
+#include "Passenger.h"
+#include "Reservation.h"
 
 // CSV数据加载器类
 class DataLoader {
@@ -21,6 +23,13 @@ public:
     // 从CSV文件加载机组成员数据
     static bool loadCrewMembers(const std::string& filename, std::vector<Crew*>& crewMembers);
 
+    // 从CSV文件加载乘客数据
+    static bool loadPassengers(const std::string& filename, std::vector<Passenger*>& passengers);
+    
+    // 从CSV文件加载预订数据
+    static bool loadReservations(const std::string& filename, std::vector<Reservation*>& reservations,
+                                 const std::vector<Passenger*>& passengers, const std::vector<Flight*>& flights);
+
     // 保存飞机数据到CSV文件
     static bool saveAircrafts(const std::string& filename, const std::vector<Aircraft*>& aircrafts);
     
@@ -29,6 +38,12 @@ public:
     
     // 保存机组成员数据到CSV文件
     static bool saveCrewMembers(const std::string& filename, const std::vector<Crew*>& crewMembers);
+
+    // 保存乘客数据到CSV文件
+    static bool savePassengers(const std::string& filename, const std::vector<Passenger*>& passengers);
+    
+    // 保存预订数据到CSV文件
+    static bool saveReservations(const std::string& filename, const std::vector<Reservation*>& reservations);
 
 private:
     // 辅助函数:去除字符串首尾空格和引号
