@@ -12,7 +12,7 @@
 class Flight {
 public:
     // 构造函数
-    Flight(const std::string& flightNumber, const std::string& origin, const std::string& destination, const std::string& departureTime, const std::string& arrivalTime, Aircraft* aircraft);
+    Flight(const std::string& flightNumber, const std::string& origin, const std::string& destination, const std::string& departureTime, const std::string& arrivalTime, Aircraft* aircraft, const std::string& flightDate = "");
 
     // 获取航班号
     std::string getFlightNumber() const;
@@ -36,6 +36,10 @@ public:
 
     // 获取到达时间
     std::string getArrivalTime() const;
+
+    // 获取/设置航班日期
+    std::string getFlightDate() const;
+    void setFlightDate(const std::string& date);
 
     // 获取飞机信息
     Aircraft* getAircraft() const;
@@ -69,6 +73,7 @@ private:
     std::string destination;    // 目的地IATA代码
     std::string departureTime;  // 出发时间
     std::string arrivalTime;    // 到达时间
+    std::string flightDate;     // 航班日期 (格式: YYYY-MM-DD)
     Aircraft* aircraft;         // 执飞飞机
     Airport* originAirport;     // 出发机场
     Airport* destinationAirport; // 目的地机场

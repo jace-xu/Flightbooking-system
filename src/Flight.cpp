@@ -2,8 +2,8 @@
 #include <iostream>
 
 // 构造函数
-Flight::Flight(const std::string& flightNumber, const std::string& origin, const std::string& destination, const std::string& departureTime, const std::string& arrivalTime, Aircraft* aircraft)
-    : flightNumber(flightNumber), origin(origin), destination(destination), departureTime(departureTime), arrivalTime(arrivalTime), aircraft(aircraft), 
+Flight::Flight(const std::string& flightNumber, const std::string& origin, const std::string& destination, const std::string& departureTime, const std::string& arrivalTime, Aircraft* aircraft, const std::string& flightDate)
+    : flightNumber(flightNumber), origin(origin), destination(destination), departureTime(departureTime), arrivalTime(arrivalTime), aircraft(aircraft), flightDate(flightDate),
       originAirport(nullptr), destinationAirport(nullptr), estimatedFuel(0.0) {}
 
 // 获取航班号
@@ -29,6 +29,16 @@ std::string Flight::getDepartureTime() const {
 // 获取到达时间
 std::string Flight::getArrivalTime() const {
     return arrivalTime;
+}
+
+// 获取航班日期
+std::string Flight::getFlightDate() const {
+    return flightDate;
+}
+
+// 设置航班日期
+void Flight::setFlightDate(const std::string& date) {
+    this->flightDate = date;
 }
 
 // 获取飞机信息

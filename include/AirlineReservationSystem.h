@@ -91,6 +91,7 @@ private:
     void changeReservation();
     void searchFlights();
     void viewMyReservations();   // 查看我的订单
+    void viewPassengerProfile(); // 查看个人信息和会员权益
 
     // 管理员功能
     void viewPassengerList();

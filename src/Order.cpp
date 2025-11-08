@@ -15,10 +15,10 @@ static std::string getCurrentTimeString() {
 // 构造函数
 Order::Order(const std::string& orderNumber, const std::string& passportNumber, 
              const std::string& flightNumber, const std::string& flightDate,
-             const std::string& seatNumber, OrderStatus status)
+             const std::string& seatNumber, OrderStatus status, SeatType seatType)
     : orderNumber(orderNumber), passportNumber(passportNumber), 
       flightNumber(flightNumber), flightDate(flightDate),
-      seatNumber(seatNumber), status(status), 
+      seatNumber(seatNumber), status(status), seatType(seatType),
       createTime(getCurrentTimeString()), paymentTime(""), checkInTime(""), creditCardLast4("") {}
 
 // 获取订单号
@@ -49,6 +49,16 @@ std::string Order::getSeatNumber() const {
 // 设置座位号
 void Order::setSeatNumber(const std::string& seat) {
     seatNumber = seat;
+}
+
+// 获取仓位等级
+SeatType Order::getSeatType() const {
+    return seatType;
+}
+
+// 设置仓位等级
+void Order::setSeatType(SeatType type) {
+    seatType = type;
 }
 
 // 获取订单状态
@@ -123,4 +133,29 @@ OrderStatus Order::stringToStatus(const std::string& str) {
     if (str == "CHECKED_IN") return OrderStatus::CHECKED_IN;
     if (str == "CANCELLED") return OrderStatus::CANCELLED;
     return OrderStatus::PENDING_PAYMENT;
+}
+
+// 将仓位等级转换为字符串
+std::string Order::seatTypeToString(SeatType type) {
+    switch (type) {
+        case SeatType::FIRST_CLASS:
+            return "FIRST_CLASS";
+        case SeatType::BUSINESS_CLASS:
+            return "BUSINESS_CLASS";
+        case SeatType::PREMIUM_ECONOMY:
+            return "PREMIUM_ECONOMY";
+        case SeatType::ECONOMY_CLASS:
+            return "ECONOMY_CLASS";
+        default:
+            return "ECONOMY_CLASS";
+    }
+}
+
+// 将字符串转换为仓位等级
+SeatType Order::stringToSeatType(const std::string& str) {
+    if (str == "FIRST_CLASS") return SeatType::FIRST_CLASS;
+    if (str == "BUSINESS_CLASS") return SeatType::BUSINESS_CLASS;
+    if (str == "PREMIUM_ECONOMY") return SeatType::PREMIUM_ECONOMY;
+    if (str == "ECONOMY_CLASS") return SeatType::ECONOMY_CLASS;
+    return SeatType::ECONOMY_CLASS;
 }

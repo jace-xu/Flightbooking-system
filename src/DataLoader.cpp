@@ -176,20 +176,21 @@ bool DataLoader::loadFlights(const std::string& filename, std::vector<Flight*>& 
         
         std::vector<std::string> fields = parseCSVLine(line);
         
-        // 新的CSV格式: flightNumber,origin,destination,departureTime,arrivalTime,aircraftType,crewIds
-        if (fields.size() >= 6) {
+        // 新的CSV格式: flightNumber,origin,destination,departureTime,arrivalTime,flightDate,aircraftType,crewIds
+        if (fields.size() >= 7) {
             std::string flightNumber = fields[0];
             std::string origin = fields[1];
             std::string destination = fields[2];
             std::string departureTime = fields[3];
             std::string arrivalTime = fields[4];
-            std::string aircraftType = fields[5];
+            std::string flightDate = fields[5];
+            std::string aircraftType = fields[6];
             
             // 查找对应的飞机
             int aircraftIndex = findAircraftIndex(aircraftType, aircrafts);
             if (aircraftIndex != -1) {
                 Flight* flight = new Flight(flightNumber, origin, destination, 
-                                           departureTime, arrivalTime, aircrafts[aircraftIndex]);
+                                           departureTime, arrivalTime, aircrafts[aircraftIndex], flightDate);
                 
                 // 关联机场
                 auto originIt = airportMap.find(origin);
@@ -230,9 +231,9 @@ bool DataLoader::loadFlights(const std::string& filename, std::vector<Flight*>& 
                 }
                 
                 // 加载机组成员(如果有)
-                if (fields.size() >= 7 && !fields[6].empty()) {
+                if (fields.size() >= 8 && !fields[7].empty()) {
                     std::vector<Crew*> assignedCrew;
-                    std::stringstream ss(fields[6]);
+                    std::stringstream ss(fields[7]);
                     std::string crewId;
                     while (std::getline(ss, crewId, ',')) {
                         crewId = trim(crewId);
@@ -366,7 +367,7 @@ bool DataLoader::saveFlights(const std::string& filename, const std::vector<Flig
     }
     
     // 写入标题行
-    file << "flightNumber,origin,destination,departureTime,arrivalTime,aircraftType,route,cruisingAltitude,cruisingSpeed,estimatedFuel,alternateAirports,crewIds\n";
+    file << "flightNumber,origin,destination,departureTime,arrivalTime,flightDate,aircraftType,route,cruisingAltitude,cruisingSpeed,estimatedFuel,alternateAirports,crewIds\n";
     
     // 写入每个航班
     for (const auto& flight : flights) {
@@ -375,6 +376,7 @@ bool DataLoader::saveFlights(const std::string& filename, const std::vector<Flig
              << flight->getDestination() << ","
              << flight->getDepartureTime() << ","
              << flight->getArrivalTime() << ","
+             << flight->getFlightDate() << ","
              << flight->getAircraft()->getType() << ","
              << escapeCSVField(flight->getRoute()) << ","
              << flight->getCruisingAltitude() << ","
