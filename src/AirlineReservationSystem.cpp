@@ -9,9 +9,10 @@
 #include <random>
 #include <sstream>
 #include <iomanip>
+#include <ctime>
 
 // 构造函数
-AirlineReservationSystem::AirlineReservationSystem() : passengerTree(nullptr) {
+AirlineReservationSystem::AirlineReservationSystem() : passengerTree(nullptr), currentPassenger(nullptr) {
     initializeData();
 }
 
@@ -169,6 +170,9 @@ void AirlineReservationSystem::initializeData() {
     // 加载预订数据 (这会自动恢复座位状态)
     DataLoader::loadReservations("data/reservations.csv", reservations, passengers, flights);
 
+    // 加载订单数据
+    orderManager.loadFromCSV("data/orders.csv");
+
     // 构建航班图 (用于转机搜索)
     for (const auto& flight : flights) {
         flightGraph[flight->getOrigin()].push_back(flight);
@@ -215,22 +219,22 @@ void AirlineReservationSystem::showPassengerMenu() {
     int choice;
     do {
         std::cout << "\n--- Passenger Menu ---" << std::endl;
-        std::cout << "1. Book a ticket" << std::endl;
-        std::cout << "2. Cancel a reservation" << std::endl;
-        std::cout << "3. Confirm a reservation" << std::endl;
-        std::cout << "4. Change a reservation" << std::endl;
-        std::cout << "5. Search for flights" << std::endl;
-        std::cout << "6. View my reservations" << std::endl;
+        std::cout << "1. Search and Book Flight (预订航班)" << std::endl;
+        std::cout << "2. Pay for Ticket (付款出票)" << std::endl;
+        std::cout << "3. Check In (值机选座)" << std::endl;
+        std::cout << "4. View My Orders (查看我的订单)" << std::endl;
+        std::cout << "5. Cancel Order (取消订单)" << std::endl;
+        std::cout << "6. Search for flights (搜索航班)" << std::endl;
         std::cout << "0. Back to Main Menu" << std::endl;
         std::cout << "Enter your choice: ";
         std::cin >> choice;
         switch (choice) {
             case 1: bookTicket(); break;
-            case 2: cancelReservation(); break;
-            case 3: confirmReservation(); break;
-            case 4: changeReservation(); break;
-            case 5: searchFlights(); break;
-            case 6: viewMyReservations(); break;
+            case 2: payForTicket(); break;
+            case 3: checkIn(); break;
+            case 4: viewMyReservations(); break;
+            case 5: cancelReservation(); break;
+            case 6: searchFlights(); break;
             case 0: break;
             default: std::cout << "Invalid choice. Please try again." << std::endl;
         }
@@ -282,11 +286,12 @@ bool AirlineReservationSystem::passengerLogin() {
         std::cout << "\nEnter your passport number: ";
         std::cin >> passportNumber;
         
-        if (findPassenger(passportNumber) == nullptr) {
+        currentPassenger = findPassenger(passportNumber);
+        if (currentPassenger == nullptr) {
             std::cout << "Passenger not found. Please register first." << std::endl;
             return false;
         } else {
-            std::cout << "Welcome back, " << findPassenger(passportNumber)->getName() << "!" << std::endl;
+            std::cout << "Welcome back, " << currentPassenger->getName() << "!" << std::endl;
             return true;
         }
     } else if (choice == 2) {
@@ -308,7 +313,8 @@ bool AirlineReservationSystem::passengerLogin() {
         }
         
         // 创建新乘客
-        addPassenger(new Passenger(name, passportNumber));
+        currentPassenger = new Passenger(name, passportNumber);
+        addPassenger(currentPassenger);
         std::cout << "\nRegistration successful!" << std::endl;
         std::cout << "Welcome, " << name << "!" << std::endl;
         std::cout << "Your passport number: " << passportNumber << std::endl;
@@ -340,11 +346,18 @@ bool AirlineReservationSystem::adminLogin() {
 }
 
 // 预订机票
+// 预订机票 (步骤1: 创建订单,状态为待付款)
 void AirlineReservationSystem::bookTicket() {
+    if (!currentPassenger) {
+        std::cout << "Error: Please login first." << std::endl;
+        return;
+    }
+
     std::string origin, destination;
-    std::cout << "Enter origin: ";
+    std::cout << "\n========== Book Flight (预订航班) ==========\n";
+    std::cout << "Enter origin airport code (e.g., PEK): ";
     std::cin >> origin;
-    std::cout << "Enter destination: ";
+    std::cout << "Enter destination airport code (e.g., LAX): ";
     std::cin >> destination;
 
     // 查找直飞航班
@@ -355,51 +368,310 @@ void AirlineReservationSystem::bookTicket() {
         }
     }
 
-    if (!directFlights.empty()) {
-        std::cout << "Direct flights found:" << std::endl;
-        for (size_t i = 0; i < directFlights.size(); ++i) {
-            std::cout << i + 1 << ". " << directFlights[i]->getFlightNumber() << " " << directFlights[i]->getOrigin() << " -> " << directFlights[i]->getDestination() << std::endl;
-        }
-        // ... 选择航班并预订的逻辑 ...
-    } else {
-        std::cout << "No direct flights found. Searching for connecting flights..." << std::endl;
-        auto connectingRoutes = findConnectingFlights(origin, destination);
-        if (!connectingRoutes.empty()) {
-            std::cout << "Connecting flights found:" << std::endl;
-            for (size_t i = 0; i < connectingRoutes.size(); ++i) {
-                std::cout << "Route " << i + 1 << ": ";
-                for (const auto& flight : connectingRoutes[i]) {
-                    std::cout << flight->getFlightNumber() << " (" << flight->getOrigin() << " -> " << flight->getDestination() << ") ";
-                }
-                std::cout << std::endl;
-            }
-            // ... 选择航线并预订的逻辑 ...
-        } else {
-            std::cout << "No connecting flights found." << std::endl;
+    if (directFlights.empty()) {
+        std::cout << "No direct flights found between " << origin << " and " << destination << std::endl;
+        return;
+    }
+
+    // 显示可用航班
+    std::cout << "\n--- Available Flights ---" << std::endl;
+    for (size_t i = 0; i < directFlights.size(); ++i) {
+        Flight* flight = directFlights[i];
+        std::cout << (i + 1) << ". Flight " << flight->getFlightNumber() 
+                  << " | " << flight->getOrigin() << " -> " << flight->getDestination()
+                  << " | Departs: " << flight->getDepartureTime()
+                  << " | Arrives: " << flight->getArrivalTime()
+                  << " | Aircraft: " << flight->getAircraft()->getType() << std::endl;
+    }
+
+    // 选择航班
+    int flightChoice;
+    std::cout << "\nSelect flight number (1-" << directFlights.size() << "): ";
+    std::cin >> flightChoice;
+
+    if (flightChoice < 1 || flightChoice > static_cast<int>(directFlights.size())) {
+        std::cout << "Invalid choice." << std::endl;
+        return;
+    }
+
+    Flight* selectedFlight = directFlights[flightChoice - 1];
+
+    // 输入航班日期
+    std::string flightDate;
+    std::cout << "Enter flight date (YYYY-MM-DD): ";
+    std::cin >> flightDate;
+
+    // 创建订单 (待付款状态)
+    Order* order = orderManager.createOrder(
+        currentPassenger->getPassportNumber(),
+        selectedFlight->getFlightNumber(),
+        flightDate
+    );
+
+    std::cout << "\n========== Booking Successful! ==========" << std::endl;
+    std::cout << "Order Number: " << order->getOrderNumber() << std::endl;
+    std::cout << "Flight: " << selectedFlight->getFlightNumber() << std::endl;
+    std::cout << "Route: " << selectedFlight->getOrigin() << " -> " << selectedFlight->getDestination() << std::endl;
+    std::cout << "Date: " << flightDate << std::endl;
+    std::cout << "Status: PENDING PAYMENT (待付款)" << std::endl;
+    std::cout << "\nPlease proceed to payment (Option 2 in menu) to complete booking." << std::endl;
+    std::cout << "You can cancel this order anytime before payment." << std::endl;
+
+    // 保存订单数据
+    orderManager.saveToCSV("data/orders.csv");
+}
+
+// 付款出票 (步骤2: 输入信用卡付款,状态改为已付款)
+void AirlineReservationSystem::payForTicket() {
+    if (!currentPassenger) {
+        std::cout << "Error: Please login first." << std::endl;
+        return;
+    }
+
+    // 获取当前乘客的待付款订单
+    std::vector<Order*> pendingOrders = orderManager.getOrdersByPassport(currentPassenger->getPassportNumber());
+    std::vector<Order*> unpaidOrders;
+    
+    for (Order* order : pendingOrders) {
+        if (order->getStatus() == OrderStatus::PENDING_PAYMENT) {
+            unpaidOrders.push_back(order);
         }
     }
+
+    if (unpaidOrders.empty()) {
+        std::cout << "\nNo unpaid orders found. Please book a flight first." << std::endl;
+        return;
+    }
+
+    // 显示待付款订单
+    std::cout << "\n========== Your Unpaid Orders ==========\n";
+    for (size_t i = 0; i < unpaidOrders.size(); ++i) {
+        Order* order = unpaidOrders[i];
+        std::cout << (i + 1) << ". Order: " << order->getOrderNumber()
+                  << " | Flight: " << order->getFlightNumber()
+                  << " | Date: " << order->getFlightDate()
+                  << " | Created: " << order->getCreateTime() << std::endl;
+    }
+
+    // 选择订单
+    int choice;
+    std::cout << "\nSelect order to pay (1-" << unpaidOrders.size() << "): ";
+    std::cin >> choice;
+
+    if (choice < 1 || choice > static_cast<int>(unpaidOrders.size())) {
+        std::cout << "Invalid choice." << std::endl;
+        return;
+    }
+
+    Order* selectedOrder = unpaidOrders[choice - 1];
+
+    // 输入信用卡信息
+    std::string creditCard;
+    std::cout << "\n========== Payment Information ==========\n";
+    std::cout << "Enter credit card number (16 digits): ";
+    std::cin >> creditCard;
+
+    if (creditCard.length() < 4) {
+        std::cout << "Invalid credit card number." << std::endl;
+        return;
+    }
+
+    // 模拟支付处理
+    std::cout << "\nProcessing payment..." << std::endl;
+    std::cout << "Payment successful!" << std::endl;
+
+    // 更新订单状态
+    selectedOrder->setCreditCard(creditCard);
+    selectedOrder->setStatus(OrderStatus::PAID);
+    
+    // 获取当前时间
+    std::time_t now = std::time(nullptr);
+    std::tm* localTime = std::localtime(&now);
+    std::ostringstream oss;
+    oss << std::put_time(localTime, "%Y-%m-%d %H:%M:%S");
+    selectedOrder->setPaymentTime(oss.str());
+
+    std::cout << "\n========== Ticket Issued ==========\n";
+    std::cout << "Order Number: " << selectedOrder->getOrderNumber() << std::endl;
+    std::cout << "Flight: " << selectedOrder->getFlightNumber() << std::endl;
+    std::cout << "Date: " << selectedOrder->getFlightDate() << std::endl;
+    std::cout << "Status: PAID (已付款)" << std::endl;
+    std::cout << "Card: ****" << selectedOrder->getCreditCardLast4() << std::endl;
+    std::cout << "\n*** This ticket is NON-REFUNDABLE ***" << std::endl;
+    std::cout << "Please proceed to check-in (Option 3) to select your seat." << std::endl;
+
+    // 保存订单
+    orderManager.saveToCSV("data/orders.csv");
+}
+
+// 值机选座 (步骤3: 选择座位,状态改为已值机)
+void AirlineReservationSystem::checkIn() {
+    if (!currentPassenger) {
+        std::cout << "Error: Please login first." << std::endl;
+        return;
+    }
+
+    // 获取当前乘客的已付款订单
+    std::vector<Order*> paidOrders = orderManager.getOrdersByPassport(currentPassenger->getPassportNumber());
+    std::vector<Order*> readyForCheckIn;
+    
+    for (Order* order : paidOrders) {
+        if (order->getStatus() == OrderStatus::PAID) {
+            readyForCheckIn.push_back(order);
+        }
+    }
+
+    if (readyForCheckIn.empty()) {
+        std::cout << "\nNo paid orders ready for check-in. Please pay for your ticket first." << std::endl;
+        return;
+    }
+
+    // 显示可值机订单
+    std::cout << "\n========== Orders Ready for Check-In ==========\n";
+    for (size_t i = 0; i < readyForCheckIn.size(); ++i) {
+        Order* order = readyForCheckIn[i];
+        std::cout << (i + 1) << ". Order: " << order->getOrderNumber()
+                  << " | Flight: " << order->getFlightNumber()
+                  << " | Date: " << order->getFlightDate() << std::endl;
+    }
+
+    // 选择订单
+    int choice;
+    std::cout << "\nSelect order for check-in (1-" << readyForCheckIn.size() << "): ";
+    std::cin >> choice;
+
+    if (choice < 1 || choice > static_cast<int>(readyForCheckIn.size())) {
+        std::cout << "Invalid choice." << std::endl;
+        return;
+    }
+
+    Order* selectedOrder = readyForCheckIn[choice - 1];
+    Flight* flight = findFlight(selectedOrder->getFlightNumber());
+
+    if (!flight) {
+        std::cout << "Error: Flight not found." << std::endl;
+        return;
+    }
+
+    // 显示座位图
+    std::cout << "\n========== Seat Selection ==========\n";
+    flight->getAircraft()->displaySeatMap();
+
+    // 选择座位
+    int row;
+    char col;
+    std::cout << "\nEnter seat row number: ";
+    std::cin >> row;
+    std::cout << "Enter seat column (A-J): ";
+    std::cin >> col;
+
+    Seat* seat = flight->getAircraft()->getSeat(row, col);
+    if (!seat) {
+        std::cout << "Invalid seat selection." << std::endl;
+        return;
+    }
+
+    if (seat->isBooked()) {
+        std::cout << "This seat is already occupied. Please choose another seat." << std::endl;
+        return;
+    }
+
+    // 预订座位
+    seat->book();
+    
+    // 生成座位号字符串
+    std::ostringstream seatStr;
+    seatStr << row << col;
+    selectedOrder->setSeatNumber(seatStr.str());
+    selectedOrder->setStatus(OrderStatus::CHECKED_IN);
+
+    // 获取当前时间
+    std::time_t now = std::time(nullptr);
+    std::tm* localTime = std::localtime(&now);
+    std::ostringstream timeStr;
+    timeStr << std::put_time(localTime, "%Y-%m-%d %H:%M:%S");
+    selectedOrder->setCheckInTime(timeStr.str());
+
+    // 创建或更新预订记录
+    std::string reservationNumber = selectedOrder->getOrderNumber(); // 使用订单号作为预订号
+    Reservation* reservation = new Reservation(reservationNumber, selectedOrder->getOrderNumber(),
+                                              currentPassenger, flight, seat);
+    reservation->confirm();
+    reservations[reservationNumber] = reservation;
+
+    std::cout << "\n========== Check-In Successful! ==========\n";
+    std::cout << "Order Number: " << selectedOrder->getOrderNumber() << std::endl;
+    std::cout << "Flight: " << selectedOrder->getFlightNumber() << std::endl;
+    std::cout << "Seat: " << row << col << std::endl;
+    std::cout << "Status: CHECKED IN (已值机)" << std::endl;
+    std::cout << "\nYou are ready to board. Have a pleasant flight!" << std::endl;
+
+    // 保存数据
+    orderManager.saveToCSV("data/orders.csv");
+    saveReservationsData();
 }
 
 // 取消预订
 void AirlineReservationSystem::cancelReservation() {
-    std::string reservationNumber;
-    std::cout << "Enter your reservation number to cancel: ";
-    std::cin >> reservationNumber;
+    if (!currentPassenger) {
+        std::cout << "Error: Please login first." << std::endl;
+        return;
+    }
 
-    auto it = reservations.find(reservationNumber);
-    if (it != reservations.end()) {
-        Reservation* reservation = it->second;
-        reservation->getSeat()->unbook();
-        reservation->cancel();
-        std::cout << "Reservation " << reservationNumber << " has been cancelled." << std::endl;
+    // 获取当前乘客的订单
+    std::vector<Order*> myOrders = orderManager.getOrdersByPassport(currentPassenger->getPassportNumber());
+    std::vector<Order*> cancellableOrders;
+    
+    for (Order* order : myOrders) {
+        // 只有待付款的订单可以取消
+        if (order->getStatus() == OrderStatus::PENDING_PAYMENT) {
+            cancellableOrders.push_back(order);
+        }
+    }
+
+    if (cancellableOrders.empty()) {
+        std::cout << "\nNo cancellable orders found." << std::endl;
+        std::cout << "Note: Only unpaid orders can be cancelled. Paid tickets are non-refundable." << std::endl;
+        return;
+    }
+
+    // 显示可取消订单
+    std::cout << "\n========== Cancellable Orders ==========\n";
+    for (size_t i = 0; i < cancellableOrders.size(); ++i) {
+        Order* order = cancellableOrders[i];
+        std::cout << (i + 1) << ". Order: " << order->getOrderNumber()
+                  << " | Flight: " << order->getFlightNumber()
+                  << " | Date: " << order->getFlightDate()
+                  << " | Status: PENDING PAYMENT" << std::endl;
+    }
+
+    // 选择要取消的订单
+    int choice;
+    std::cout << "\nSelect order to cancel (1-" << cancellableOrders.size() << ", 0 to go back): ";
+    std::cin >> choice;
+
+    if (choice == 0) return;
+
+    if (choice < 1 || choice > static_cast<int>(cancellableOrders.size())) {
+        std::cout << "Invalid choice." << std::endl;
+        return;
+    }
+
+    Order* selectedOrder = cancellableOrders[choice - 1];
+
+    // 确认取消
+    char confirm;
+    std::cout << "Are you sure you want to cancel order " << selectedOrder->getOrderNumber() << "? (Y/N): ";
+    std::cin >> confirm;
+
+    if (confirm == 'Y' || confirm == 'y') {
+        selectedOrder->setStatus(OrderStatus::CANCELLED);
+        std::cout << "\nOrder " << selectedOrder->getOrderNumber() << " has been cancelled successfully." << std::endl;
         
-        // 保存更改到CSV
-        saveReservationsData();
-        
-        // 检查候补名单
-        // ...
+        // 保存订单
+        orderManager.saveToCSV("data/orders.csv");
     } else {
-        std::cout << "Reservation not found." << std::endl;
+        std::cout << "Cancellation aborted." << std::endl;
     }
 }
 
@@ -442,26 +714,54 @@ void AirlineReservationSystem::searchFlights() {
     }
 }
 
-// 查看我的预订
+// 查看我的预订/订单
 void AirlineReservationSystem::viewMyReservations() {
-    std::string passportNumber;
-    std::cout << "Enter your passport number: ";
-    std::cin >> passportNumber;
-
-    std::cout << "\n--- My Reservations ---" << std::endl;
-    bool found = false;
-    for (const auto& [key, reservation] : reservations) {
-        if (reservation->getPassenger()->getPassportNumber() == passportNumber) {
-            std::cout << "Reservation Number: " << reservation->getReservationNumber() << std::endl;
-            std::cout << "Flight: " << reservation->getFlight()->getFlightNumber() << std::endl;
-            std::cout << "Seat: " << reservation->getSeat()->getRow() << reservation->getSeat()->getCol() << std::endl;
-            std::cout << "Status: " << (int)reservation->getStatus() << std::endl;
-            std::cout << "---------------------" << std::endl;
-            found = true;
-        }
+    if (!currentPassenger) {
+        std::cout << "Error: Please login first." << std::endl;
+        return;
     }
-    if (!found) {
-        std::cout << "No reservations found for this passenger." << std::endl;
+
+    std::string passportNumber = currentPassenger->getPassportNumber();
+    std::vector<Order*> myOrders = orderManager.getOrdersByPassport(passportNumber);
+
+    if (myOrders.empty()) {
+        std::cout << "\nYou don't have any orders yet." << std::endl;
+        return;
+    }
+
+    std::cout << "\n==================== My Orders ====================\n";
+    for (Order* order : myOrders) {
+        std::cout << "\nOrder Number: " << order->getOrderNumber() << std::endl;
+        std::cout << "Flight: " << order->getFlightNumber() << std::endl;
+        std::cout << "Date: " << order->getFlightDate() << std::endl;
+        std::cout << "Seat: " << (order->getSeatNumber().empty() ? "Not selected" : order->getSeatNumber()) << std::endl;
+        
+        // 显示状态
+        std::cout << "Status: ";
+        switch (order->getStatus()) {
+            case OrderStatus::PENDING_PAYMENT:
+                std::cout << "PENDING PAYMENT (待付款)" << std::endl;
+                break;
+            case OrderStatus::PAID:
+                std::cout << "PAID (已付款 - 需值机)" << std::endl;
+                if (!order->getPaymentTime().empty()) {
+                    std::cout << "Payment Time: " << order->getPaymentTime() << std::endl;
+                    std::cout << "Card: ****" << order->getCreditCardLast4() << std::endl;
+                }
+                break;
+            case OrderStatus::CHECKED_IN:
+                std::cout << "CHECKED IN (已值机)" << std::endl;
+                if (!order->getCheckInTime().empty()) {
+                    std::cout << "Check-In Time: " << order->getCheckInTime() << std::endl;
+                }
+                break;
+            case OrderStatus::CANCELLED:
+                std::cout << "CANCELLED (已取消)" << std::endl;
+                break;
+        }
+        
+        std::cout << "Created: " << order->getCreateTime() << std::endl;
+        std::cout << "---------------------------------------------------" << std::endl;
     }
 }
 
@@ -633,11 +933,70 @@ void AirlineReservationSystem::viewFlightStatus() {
     std::cin >> flightNumber;
 
     Flight* flight = findFlight(flightNumber);
-    if (flight) {
-        flight->getAircraft()->displaySeatMap();
-        flight->viewCrew();
-    } else {
+    if (!flight) {
         std::cout << "Flight not found." << std::endl;
+        return;
+    }
+
+    // 显示座位图
+    std::cout << "\n========== Flight Status: " << flightNumber << " ==========\n";
+    flight->getAircraft()->displaySeatMap();
+    
+    // 显示机组成员
+    std::cout << "\n--- Crew Members ---" << std::endl;
+    flight->viewCrew();
+    
+    // 显示乘客信息
+    std::cout << "\n--- Passenger List ---" << std::endl;
+    std::vector<Order*> flightOrders = orderManager.getOrdersByFlight(flightNumber);
+    
+    if (flightOrders.empty()) {
+        std::cout << "No passengers booked for this flight." << std::endl;
+    } else {
+        int checkedInCount = 0;
+        int paidCount = 0;
+        int pendingCount = 0;
+        
+        std::cout << std::left << std::setw(20) << "Passenger Name" 
+                  << std::setw(15) << "Passport" 
+                  << std::setw(10) << "Seat"
+                  << std::setw(20) << "Status" << std::endl;
+        std::cout << std::string(65, '-') << std::endl;
+        
+        for (Order* order : flightOrders) {
+            Passenger* passenger = findPassenger(order->getPassportNumber());
+            if (!passenger) continue;
+            
+            std::string statusStr;
+            switch (order->getStatus()) {
+                case OrderStatus::PENDING_PAYMENT:
+                    statusStr = "Pending Payment";
+                    pendingCount++;
+                    break;
+                case OrderStatus::PAID:
+                    statusStr = "Paid (Not Checked In)";
+                    paidCount++;
+                    break;
+                case OrderStatus::CHECKED_IN:
+                    statusStr = "Checked In";
+                    checkedInCount++;
+                    break;
+                case OrderStatus::CANCELLED:
+                    statusStr = "Cancelled";
+                    break;
+            }
+            
+            std::cout << std::left << std::setw(20) << passenger->getName()
+                      << std::setw(15) << passenger->getPassportNumber()
+                      << std::setw(10) << (order->getSeatNumber().empty() ? "N/A" : order->getSeatNumber())
+                      << std::setw(20) << statusStr << std::endl;
+        }
+        
+        std::cout << std::string(65, '-') << std::endl;
+        std::cout << "Total Passengers: " << flightOrders.size() << std::endl;
+        std::cout << "  - Checked In: " << checkedInCount << std::endl;
+        std::cout << "  - Paid (Awaiting Check-In): " << paidCount << std::endl;
+        std::cout << "  - Pending Payment: " << pendingCount << std::endl;
     }
 }
 
@@ -716,6 +1075,15 @@ void AirlineReservationSystem::generateFlightPlan() {
         return;
     }
 
+    // 计算已值机的乘客数量
+    std::vector<Order*> flightOrders = orderManager.getOrdersByFlight(flightNumber);
+    int checkedInPassengers = 0;
+    for (Order* order : flightOrders) {
+        if (order->getStatus() == OrderStatus::CHECKED_IN) {
+            checkedInPassengers++;
+        }
+    }
+
     FlightPlan plan(flight);
 
     // 查找备降机场 (从目的地出发的直飞航班)
@@ -727,7 +1095,8 @@ void AirlineReservationSystem::generateFlightPlan() {
     }
     plan.setAlternateAirports(alternates);
 
-    plan.display();
+    // 传入乘客数量显示飞行计划
+    plan.displayWithPassengerCount(checkedInPassengers);
 }
 
 // 查找航班
@@ -981,6 +1350,7 @@ void AirlineReservationSystem::saveAllData() {
     saveCrewData();
     savePassengersData();
     saveReservationsData();
+    orderManager.saveToCSV("data/orders.csv");
 }
 
 // 保存飞机数据

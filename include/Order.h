@@ -1,0 +1,87 @@
+#ifndef ORDER_H
+#define ORDER_H
+
+#include <string>
+#include <ctime>
+
+// 订单状态枚举
+enum class OrderStatus {
+    PENDING_PAYMENT,    // 待付款
+    PAID,              // 已付款(已出票)
+    CHECKED_IN,        // 已值机
+    CANCELLED          // 已取消
+};
+
+// 订单类
+class Order {
+public:
+    // 构造函数
+    Order(const std::string& orderNumber, const std::string& passportNumber, 
+          const std::string& flightNumber, const std::string& flightDate,
+          const std::string& seatNumber = "", OrderStatus status = OrderStatus::PENDING_PAYMENT);
+
+    // 获取订单号
+    std::string getOrderNumber() const;
+
+    // 获取乘客护照号
+    std::string getPassportNumber() const;
+
+    // 获取航班号
+    std::string getFlightNumber() const;
+
+    // 获取航班日期
+    std::string getFlightDate() const;
+
+    // 获取座位号
+    std::string getSeatNumber() const;
+
+    // 设置座位号
+    void setSeatNumber(const std::string& seat);
+
+    // 获取订单状态
+    OrderStatus getStatus() const;
+
+    // 设置订单状态
+    void setStatus(OrderStatus status);
+
+    // 获取创建时间
+    std::string getCreateTime() const;
+
+    // 获取支付时间
+    std::string getPaymentTime() const;
+
+    // 设置支付时间
+    void setPaymentTime(const std::string& time);
+
+    // 获取值机时间
+    std::string getCheckInTime() const;
+
+    // 设置值机时间
+    void setCheckInTime(const std::string& time);
+
+    // 获取信用卡号(仅显示后4位)
+    std::string getCreditCardLast4() const;
+
+    // 设置信用卡号
+    void setCreditCard(const std::string& cardNumber);
+
+    // 将订单状态转换为字符串
+    static std::string statusToString(OrderStatus status);
+
+    // 将字符串转换为订单状态
+    static OrderStatus stringToStatus(const std::string& str);
+
+private:
+    std::string orderNumber;     // 订单号
+    std::string passportNumber;  // 乘客护照号
+    std::string flightNumber;    // 航班号
+    std::string flightDate;      // 航班日期
+    std::string seatNumber;      // 座位号
+    OrderStatus status;          // 订单状态
+    std::string createTime;      // 创建时间
+    std::string paymentTime;     // 支付时间
+    std::string checkInTime;     // 值机时间
+    std::string creditCardLast4; // 信用卡后4位
+};
+
+#endif // ORDER_H

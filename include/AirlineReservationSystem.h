@@ -11,6 +11,7 @@
 #include "Aircraft.h"
 #include "Crew.h"
 #include "FlightPlan.h"
+#include "OrderManager.h"
 
 // 乘客树节点
 struct PassengerNode {
@@ -57,6 +58,8 @@ private:
     std::priority_queue<WaitlistEntry, std::vector<WaitlistEntry>, std::greater<WaitlistEntry>> waitlist; // 候补名单 (优先队列)
     PassengerNode* passengerTree; // 乘客信息 (树)
     std::unordered_map<std::string, std::vector<Flight*>> flightGraph; // 航班图
+    OrderManager orderManager; // 订单管理器
+    Passenger* currentPassenger; // 当前登录的乘客
 
     // 初始化数据
     void initializeData();
@@ -80,12 +83,14 @@ private:
     bool adminLogin();
 
     // 乘客功能
-    void bookTicket();
+    void bookTicket();           // 步骤1: 预订(创建订单,状态为待付款)
+    void payForTicket();         // 步骤2: 付款出票(输入信用卡,状态改为已付款)
+    void checkIn();              // 步骤3: 值机选座(选择座位,状态改为已值机)
     void cancelReservation();
     void confirmReservation();
     void changeReservation();
     void searchFlights();
-    void viewMyReservations();
+    void viewMyReservations();   // 查看我的订单
 
     // 管理员功能
     void viewPassengerList();

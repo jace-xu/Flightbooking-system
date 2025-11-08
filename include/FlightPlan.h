@@ -17,6 +17,9 @@ public:
     // 显示飞行计划
     void display() const;
 
+    // 显示飞行计划(带乘客数量)
+    void displayWithPassengerCount(int passengerCount) const;
+
 private:
     Flight* flight; // 关联的航班
     std::string route; // 计划航路 (模拟)
