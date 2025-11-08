@@ -4,11 +4,12 @@
 
 // 构造函数
 FlightPlan::FlightPlan(Flight* flight) : flight(flight) {
-    // 基于航班信息模拟一些数据
-    this->route = flight->getOrigin() + " DCT VYK DCT " + flight->getDestination();
-    this->cruisingAltitude = "FL350 (35000 FT)";
-    this->cruisingSpeed = "M0.82 (470 KTS)";
-    this->estimatedFuel = 15700.5; // in KG
+    // 从Flight对象读取飞行计划数据
+    this->route = flight->getRoute();
+    this->cruisingAltitude = flight->getCruisingAltitude();
+    this->cruisingSpeed = flight->getCruisingSpeed();
+    this->estimatedFuel = flight->getEstimatedFuel();
+    this->alternateAirports = flight->getAlternateAirports();
 }
 
 // 设置备降机场

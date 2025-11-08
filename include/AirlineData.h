@@ -13,7 +13,8 @@ public:
     static void initializeAircrafts(std::vector<Aircraft*>& aircrafts);
     
     // 初始化所有航班
-    static void initializeFlights(std::vector<Flight*>& flights, const std::vector<Aircraft*>& aircrafts);
+    static void initializeFlights(std::vector<Flight*>& flights, const std::vector<Aircraft*>& aircrafts, 
+                                  const std::vector<Crew*>& crewMembers);
     
     // 初始化所有机组成员
     static void initializeCrewMembers(std::vector<Crew*>& crewMembers);
