@@ -28,10 +28,115 @@ AirlineReservationSystem::~AirlineReservationSystem() {
 
 // 初始化数据
 void AirlineReservationSystem::initializeData() {
+    // 首先加载机场数据
+    DataLoader::loadAirports("data/airports.csv", airports);
+    
     // 使用 AirlineData 类初始化所有数据
     AirlineData::initializeAircrafts(aircrafts);
+    
+    // 为每种飞机设置性能参数(空重、燃油系数、巡航速度)
+    for (auto* aircraft : aircrafts) {
+        std::string type = aircraft->getType();
+        
+        // 根据飞机型号设置合理的性能参数
+        if (type.find("A380") != std::string::npos) {
+            aircraft->setEmptyWeight(276800);  // kg
+            aircraft->setFuelCoefficient(16.5); // kg/km
+            aircraft->setCruiseSpeed(900);      // km/h
+        } else if (type.find("A350-1000") != std::string::npos) {
+            aircraft->setEmptyWeight(193000);
+            aircraft->setFuelCoefficient(11.8);
+            aircraft->setCruiseSpeed(910);
+        } else if (type.find("A350-900") != std::string::npos) {
+            aircraft->setEmptyWeight(155200);
+            aircraft->setFuelCoefficient(10.2);
+            aircraft->setCruiseSpeed(910);
+        } else if (type.find("A330-900") != std::string::npos) {
+            aircraft->setEmptyWeight(132000);
+            aircraft->setFuelCoefficient(9.8);
+            aircraft->setCruiseSpeed(870);
+        } else if (type.find("A330-300") != std::string::npos) {
+            aircraft->setEmptyWeight(124500);
+            aircraft->setFuelCoefficient(9.5);
+            aircraft->setCruiseSpeed(870);
+        } else if (type.find("A330-200") != std::string::npos) {
+            aircraft->setEmptyWeight(120000);
+            aircraft->setFuelCoefficient(9.2);
+            aircraft->setCruiseSpeed(870);
+        } else if (type.find("A321XLR") != std::string::npos) {
+            aircraft->setEmptyWeight(50300);
+            aircraft->setFuelCoefficient(4.2);
+            aircraft->setCruiseSpeed(840);
+        } else if (type.find("A321LR") != std::string::npos) {
+            aircraft->setEmptyWeight(48500);
+            aircraft->setFuelCoefficient(4.0);
+            aircraft->setCruiseSpeed(840);
+        } else if (type.find("A321neo") != std::string::npos) {
+            aircraft->setEmptyWeight(48000);
+            aircraft->setFuelCoefficient(3.8);
+            aircraft->setCruiseSpeed(840);
+        } else if (type.find("A321") != std::string::npos) {
+            aircraft->setEmptyWeight(47900);
+            aircraft->setFuelCoefficient(3.9);
+            aircraft->setCruiseSpeed(840);
+        } else if (type.find("A320neo") != std::string::npos) {
+            aircraft->setEmptyWeight(42400);
+            aircraft->setFuelCoefficient(3.5);
+            aircraft->setCruiseSpeed(840);
+        } else if (type.find("A320") != std::string::npos) {
+            aircraft->setEmptyWeight(42600);
+            aircraft->setFuelCoefficient(3.6);
+            aircraft->setCruiseSpeed(840);
+        } else if (type.find("A319") != std::string::npos) {
+            aircraft->setEmptyWeight(40800);
+            aircraft->setFuelCoefficient(3.4);
+            aircraft->setCruiseSpeed(830);
+        } else if (type.find("B787-10") != std::string::npos) {
+            aircraft->setEmptyWeight(135800);
+            aircraft->setFuelCoefficient(10.5);
+            aircraft->setCruiseSpeed(903);
+        } else if (type.find("B787-9") != std::string::npos) {
+            aircraft->setEmptyWeight(129000);
+            aircraft->setFuelCoefficient(9.8);
+            aircraft->setCruiseSpeed(903);
+        } else if (type.find("B787-8") != std::string::npos) {
+            aircraft->setEmptyWeight(119950);
+            aircraft->setFuelCoefficient(9.2);
+            aircraft->setCruiseSpeed(903);
+        } else if (type.find("B777-300ER") != std::string::npos) {
+            aircraft->setEmptyWeight(167800);
+            aircraft->setFuelCoefficient(12.5);
+            aircraft->setCruiseSpeed(890);
+        } else if (type.find("B777-200ER") != std::string::npos) {
+            aircraft->setEmptyWeight(145150);
+            aircraft->setFuelCoefficient(11.2);
+            aircraft->setCruiseSpeed(890);
+        } else if (type.find("B767-300ER") != std::string::npos) {
+            aircraft->setEmptyWeight(90010);
+            aircraft->setFuelCoefficient(8.5);
+            aircraft->setCruiseSpeed(850);
+        } else if (type.find("B737 MAX 9") != std::string::npos) {
+            aircraft->setEmptyWeight(45900);
+            aircraft->setFuelCoefficient(3.7);
+            aircraft->setCruiseSpeed(839);
+        } else if (type.find("B737 MAX 8") != std::string::npos) {
+            aircraft->setEmptyWeight(45200);
+            aircraft->setFuelCoefficient(3.6);
+            aircraft->setCruiseSpeed(839);
+        } else if (type.find("B737-800") != std::string::npos) {
+            aircraft->setEmptyWeight(41413);
+            aircraft->setFuelCoefficient(3.8);
+            aircraft->setCruiseSpeed(828);
+        } else {
+            // 默认值(中型飞机)
+            aircraft->setEmptyWeight(60000);
+            aircraft->setFuelCoefficient(5.0);
+            aircraft->setCruiseSpeed(850);
+        }
+    }
+    
     AirlineData::initializeCrewMembers(crewMembers);
-    AirlineData::initializeFlights(flights, aircrafts, crewMembers);
+    AirlineData::initializeFlights(flights, aircrafts, crewMembers, airports);
 
     // 加载乘客数据
     DataLoader::loadPassengers("data/passengers.csv", passengers);

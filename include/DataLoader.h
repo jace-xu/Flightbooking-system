@@ -11,16 +11,21 @@
 #include "Crew.h"
 #include "Passenger.h"
 #include "Reservation.h"
+#include "Airport.h"
 
 // CSV数据加载器类
 class DataLoader {
 public:
+    // 从CSV文件加载机场数据
+    static bool loadAirports(const std::string& filename, std::vector<Airport*>& airports);
+    
     // 从CSV文件加载飞机数据
     static bool loadAircrafts(const std::string& filename, std::vector<Aircraft*>& aircrafts);
     
     // 从CSV文件加载航班数据
     static bool loadFlights(const std::string& filename, std::vector<Flight*>& flights, 
-                           const std::vector<Aircraft*>& aircrafts, const std::vector<Crew*>& crewMembers);
+                           const std::vector<Aircraft*>& aircrafts, const std::vector<Crew*>& crewMembers,
+                           const std::vector<Airport*>& airports);
     
     // 从CSV文件加载机组成员数据
     static bool loadCrewMembers(const std::string& filename, std::vector<Crew*>& crewMembers);

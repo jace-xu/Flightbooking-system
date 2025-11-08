@@ -3,7 +3,8 @@
 
 // 构造函数
 Flight::Flight(const std::string& flightNumber, const std::string& origin, const std::string& destination, const std::string& departureTime, const std::string& arrivalTime, Aircraft* aircraft)
-    : flightNumber(flightNumber), origin(origin), destination(destination), departureTime(departureTime), arrivalTime(arrivalTime), aircraft(aircraft), estimatedFuel(0.0) {}
+    : flightNumber(flightNumber), origin(origin), destination(destination), departureTime(departureTime), arrivalTime(arrivalTime), aircraft(aircraft), 
+      originAirport(nullptr), destinationAirport(nullptr), estimatedFuel(0.0) {}
 
 // 获取航班号
 std::string Flight::getFlightNumber() const {

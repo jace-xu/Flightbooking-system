@@ -3,7 +3,8 @@
 
 // 构造函数
 Aircraft::Aircraft(const std::string& type, int firstClassRows, int businessClassRows, int premiumEconomyRows, int economyClassRows, int seatsPerRow)
-    : type(type), firstClassRows(firstClassRows), businessClassRows(businessClassRows), premiumEconomyRows(premiumEconomyRows), economyClassRows(economyClassRows), seatsPerRow(seatsPerRow) {
+    : type(type), firstClassRows(firstClassRows), businessClassRows(businessClassRows), premiumEconomyRows(premiumEconomyRows), economyClassRows(economyClassRows), seatsPerRow(seatsPerRow),
+      emptyWeightKg(0.0), fuelCoefficientKgPerKm(0.0), cruiseSpeedKmh(0.0) {
     // 初始化座位
     int totalRows = firstClassRows + businessClassRows + premiumEconomyRows + economyClassRows;
     for (int i = 0; i < totalRows; ++i) {

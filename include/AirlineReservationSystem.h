@@ -48,6 +48,7 @@ public:
 
 private:
     // 成员变量
+    std::vector<Airport*> airports;   // 机场列表
     std::vector<Aircraft*> aircrafts; // 飞机列表
     std::vector<Flight*> flights;     // 航班列表
     std::vector<Crew*> crewMembers;   // 机组成员列表
