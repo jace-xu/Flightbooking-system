@@ -993,39 +993,76 @@ void AirlineReservationSystem::manageFlights() {
 
 // 添加航班
 void AirlineReservationSystem::addFlight() {
-    std::string fn, origin, dest, dep, arr, acType;
+    std::string flightNumber, originCode, destCode, departureTime, arrivalTime, flightDate;
+    
     std::cout << "Enter new flight number: ";
-    std::cin >> fn;
-    std::cout << "Enter origin: ";
-    std::cin >> origin;
-    std::cout << "Enter destination: ";
-    std::cin >> dest;
+    std::cin >> flightNumber;
+    
+    // 检查航班号是否已存在
+    if (findFlight(flightNumber)) {
+        std::cout << "Error: Flight number already exists!" << std::endl;
+        return;
+    }
+    
+    std::cout << "Enter origin airport code: ";
+    std::cin >> originCode;
+    std::cout << "Enter destination airport code: ";
+    std::cin >> destCode;
     std::cout << "Enter departure time (HH:MM): ";
-    std::cin >> dep;
-    std::cout << "Enter arrival time (HH:MM): ";
-    std::cin >> arr;
-    std::cout << "Enter aircraft type: ";
-    std::cin >> acType;
+    std::cin >> departureTime;
+    std::cout << "Enter arrival time (HH:MM or HH:MM+1): ";
+    std::cin >> arrivalTime;
+    std::cout << "Enter flight date (YYYY-MM-DD): ";
+    std::cin >> flightDate;
 
-    Aircraft* selectedAircraft = nullptr;
-    for (auto& ac : aircrafts) {
-        if (ac->getType() == acType) {
-            selectedAircraft = ac;
-            break;
+    // 查找机场
+    Airport* originAirport = nullptr;
+    Airport* destAirport = nullptr;
+    
+    for (Airport* airport : airports) {
+        if (airport->getIATACode() == originCode) {
+            originAirport = airport;
+        }
+        if (airport->getIATACode() == destCode) {
+            destAirport = airport;
         }
     }
-
-    if (selectedAircraft) {
-        Flight* newFlight = new Flight(fn, origin, dest, dep, arr, selectedAircraft);
-        flights.push_back(newFlight);
-        flightGraph[origin].push_back(newFlight); // 更新图
-        std::cout << "Flight " << fn << " added successfully." << std::endl;
-        
-        // 保存到CSV文件
-        saveFlightsData();
-    } else {
-        std::cout << "Error: Aircraft type '" << acType << "' not found." << std::endl;
+    
+    if (!originAirport || !destAirport) {
+        std::cout << "Error: Invalid airport code(s)!" << std::endl;
+        return;
     }
+    
+    // 计算航程
+    double distance = FlightCalculator::calculateDistance(originAirport, destAirport);
+    std::cout << "\nFlight distance: " << std::fixed << std::setprecision(1) << distance << " km" << std::endl;
+    
+    // 自动选择最优机型
+    std::cout << "Automatically selecting optimal aircraft..." << std::endl;
+    Aircraft* selectedAircraft = selectOptimalAircraft(distance);
+    
+    if (!selectedAircraft) {
+        std::cout << "Error: Cannot select suitable aircraft!" << std::endl;
+        return;
+    }
+
+    // 创建新航班
+    Flight* newFlight = new Flight(flightNumber, originCode, destCode, 
+                                   departureTime, arrivalTime, selectedAircraft, flightDate);
+    
+    // 设置机场信息
+    newFlight->setOriginAirport(originAirport);
+    newFlight->setDestinationAirport(destAirport);
+    
+    // 添加到系统
+    flights.push_back(newFlight);
+    flightGraph[originCode].push_back(newFlight); // 更新图
+    
+    std::cout << "\nFlight " << flightNumber << " added successfully!" << std::endl;
+    std::cout << "Aircraft: " << selectedAircraft->getType() << std::endl;
+    
+    // 保存到CSV文件
+    saveFlightsData();
 }
 
 // 删除航班
@@ -1242,16 +1279,7 @@ void AirlineReservationSystem::generateFlightPlan() {
         }
     }
 
-    FlightPlan plan(flight);
-
-    // 查找备降机场 (从目的地出发的直飞航班)
-    std::vector<std::string> alternates;
-    if (flightGraph.count(flight->getDestination())) {
-        for (const auto& f : flightGraph.at(flight->getDestination())) {
-            alternates.push_back(f->getDestination());
-        }
-    }
-    plan.setAlternateAirports(alternates);
+    FlightPlan plan(flight, airports);
 
     // 传入乘客数量显示飞行计划
     plan.displayWithPassengerCount(checkedInPassengers);
@@ -1828,26 +1856,6 @@ void AirlineReservationSystem::scheduleNewFlight() {
         newFlight->addCrewMember(crew);
     }
     
-    // 设置飞行参数
-    double cruiseSpeed = selectedAircraft->getCruiseSpeed();
-    if (cruiseSpeed == 0) cruiseSpeed = 850.0; // 默认巡航速度
-    
-    double flightTime = FlightCalculator::calculateFlightTime(distance, cruiseSpeed);
-    double fuelRequired = FlightCalculator::calculateFuelRequired(
-        distance, selectedAircraft->getFuelCoefficient(), 0);
-    
-    newFlight->setCruisingSpeed(std::to_string((int)cruiseSpeed) + " km/h");
-    newFlight->setCruisingAltitude("FL390"); // 默认巡航高度
-    newFlight->setEstimatedFuel(fuelRequired);
-    newFlight->setRoute("Direct"); // 简化航路
-    
-    // 查找并设置备降机场
-    std::cout << "\n--- Finding Alternate Airport ---" << std::endl;
-    Airport* alternateAirport = findNearestAlternateAirport(destAirport);
-    if (alternateAirport) {
-        newFlight->addAlternateAirport(alternateAirport->getIATACode());
-    }
-    
     // 添加到系统
     flights.push_back(newFlight);
     
@@ -1863,7 +1871,7 @@ void AirlineReservationSystem::scheduleNewFlight() {
     char choice;
     std::cin >> choice;
     if (choice == 'y' || choice == 'Y') {
-        FlightPlan plan(newFlight);
+        FlightPlan plan(newFlight, airports);
         plan.display();
     }
 }

@@ -210,34 +210,6 @@ bool DataLoader::loadFlights(const std::string& filename, std::vector<Flight*>& 
                     flight->setDestinationAirport(destIt->second);
                 }
                 
-                // 自动生成基本的飞行计划信息
-                if (originIt != airportMap.end() && destIt != airportMap.end()) {
-                    // 生成简单的航路
-                    std::string route = origin + " DCT " + destination;
-                    flight->setRoute(route);
-                    
-                    // 根据距离设置巡航高度
-                    // 使用FlightCalculator计算距离需要include头文件,这里暂用默认值
-                    flight->setCruisingAltitude("FL370");
-                    
-                    // 设置巡航速度(马赫数)
-                    flight->setCruisingSpeed("M0.84");
-                    
-                    // 设置备降机场为附近大型机场
-                    std::vector<std::string> alternates;
-                    if (destination == "PEK") {
-                        alternates.push_back("PVG");
-                        alternates.push_back("TSN");
-                    } else if (destination == "LAX") {
-                        alternates.push_back("SFO");
-                        alternates.push_back("ONT");
-                    } else if (destination == "JFK") {
-                        alternates.push_back("EWR");
-                        alternates.push_back("BOS");
-                    }
-                    flight->setAlternateAirports(alternates);
-                }
-                
                 // 加载机组成员(如果有)
                 if (fields.size() >= 8 && !fields[7].empty()) {
                     std::vector<Crew*> assignedCrew;
@@ -374,8 +346,8 @@ bool DataLoader::saveFlights(const std::string& filename, const std::vector<Flig
         return false;
     }
     
-    // 写入标题行
-    file << "flightNumber,origin,destination,departureTime,arrivalTime,flightDate,aircraftType,route,cruisingAltitude,cruisingSpeed,estimatedFuel,alternateAirports,crewIds\n";
+    // 写入标题行 - 只保存基本字段
+    file << "flightNumber,origin,destination,departureTime,arrivalTime,flightDate,aircraftType,crewIds\n";
     
     // 写入每个航班
     for (const auto& flight : flights) {
@@ -385,20 +357,7 @@ bool DataLoader::saveFlights(const std::string& filename, const std::vector<Flig
              << flight->getDepartureTime() << ","
              << flight->getArrivalTime() << ","
              << flight->getFlightDate() << ","
-             << flight->getAircraft()->getType() << ","
-             << escapeCSVField(flight->getRoute()) << ","
-             << flight->getCruisingAltitude() << ","
-             << flight->getCruisingSpeed() << ","
-             << flight->getEstimatedFuel() << ",";
-        
-        // 备降机场(逗号分隔)
-        file << "\"";
-        const auto& alternates = flight->getAlternateAirports();
-        for (size_t i = 0; i < alternates.size(); ++i) {
-            file << alternates[i];
-            if (i < alternates.size() - 1) file << ",";
-        }
-        file << "\",";
+             << flight->getAircraft()->getType() << ",";
         
         // 机组成员IDs(逗号分隔)
         file << "\"";
