@@ -5,6 +5,7 @@
 #include <string>
 #include <fstream>
 #include <sstream>
+#include <unordered_map>
 #include "Aircraft.h"
 #include "Flight.h"
 #include "Crew.h"
@@ -18,7 +19,8 @@ public:
     static bool loadAircrafts(const std::string& filename, std::vector<Aircraft*>& aircrafts);
     
     // 从CSV文件加载航班数据
-    static bool loadFlights(const std::string& filename, std::vector<Flight*>& flights, const std::vector<Aircraft*>& aircrafts);
+    static bool loadFlights(const std::string& filename, std::vector<Flight*>& flights, 
+                           const std::vector<Aircraft*>& aircrafts, const std::vector<Crew*>& crewMembers);
     
     // 从CSV文件加载机组成员数据
     static bool loadCrewMembers(const std::string& filename, std::vector<Crew*>& crewMembers);
@@ -27,7 +29,7 @@ public:
     static bool loadPassengers(const std::string& filename, std::vector<Passenger*>& passengers);
     
     // 从CSV文件加载预订数据
-    static bool loadReservations(const std::string& filename, std::vector<Reservation*>& reservations,
+    static bool loadReservations(const std::string& filename, std::unordered_map<std::string, Reservation*>& reservations,
                                  const std::vector<Passenger*>& passengers, const std::vector<Flight*>& flights);
 
     // 保存飞机数据到CSV文件
@@ -43,7 +45,7 @@ public:
     static bool savePassengers(const std::string& filename, const std::vector<Passenger*>& passengers);
     
     // 保存预订数据到CSV文件
-    static bool saveReservations(const std::string& filename, const std::vector<Reservation*>& reservations);
+    static bool saveReservations(const std::string& filename, const std::unordered_map<std::string, Reservation*>& reservations);
 
 private:
     // 辅助函数:去除字符串首尾空格和引号

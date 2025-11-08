@@ -48,6 +48,9 @@ public:
     // 分配机组
     void assignCrew(const std::vector<Crew*>& crew);
 
+    // 获取机组成员列表
+    const std::vector<Crew*>& getAssignedCrew() const;
+
     // 查看机组
     void viewCrew() const;
 

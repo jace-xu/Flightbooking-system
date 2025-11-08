@@ -51,6 +51,7 @@ private:
     std::vector<Aircraft*> aircrafts; // 飞机列表
     std::vector<Flight*> flights;     // 航班列表
     std::vector<Crew*> crewMembers;   // 机组成员列表
+    std::vector<Passenger*> passengers; // 乘客列表
     std::unordered_map<std::string, Reservation*> reservations; // 预订信息 (哈希表)
     std::priority_queue<WaitlistEntry, std::vector<WaitlistEntry>, std::greater<WaitlistEntry>> waitlist; // 候补名单 (优先队列)
     PassengerNode* passengerTree; // 乘客信息 (树)
@@ -112,6 +113,8 @@ private:
     void saveAircraftsData();
     void saveFlightsData();
     void saveCrewData();
+    void savePassengersData();
+    void saveReservationsData();
 };
 
 #endif // RESERVATION_SYSTEM_H

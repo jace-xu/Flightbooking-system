@@ -60,9 +60,10 @@ void AirlineData::initializeAircrafts(std::vector<Aircraft*>& aircrafts) {
 }
 
 // ==================== 初始化航班网络 ====================
-void AirlineData::initializeFlights(std::vector<Flight*>& flights, const std::vector<Aircraft*>& aircrafts) {
+void AirlineData::initializeFlights(std::vector<Flight*>& flights, const std::vector<Aircraft*>& aircrafts, 
+                                   const std::vector<Crew*>& crewMembers) {
     // 尝试从CSV文件加载
-    if (DataLoader::loadFlights("data/flights.csv", flights, aircrafts)) {
+    if (DataLoader::loadFlights("data/flights.csv", flights, aircrafts, crewMembers)) {
         return; // 成功从文件加载
     }
     

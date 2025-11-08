@@ -2,6 +2,7 @@
 #include <iostream>
 #include <algorithm>
 #include <map>
+#include <unordered_map>
 
 // 去除字符串首尾空格和引号
 std::string DataLoader::trim(const std::string& str) {
@@ -91,11 +92,17 @@ bool DataLoader::loadAircrafts(const std::string& filename, std::vector<Aircraft
 
 // 从CSV文件加载航班数据
 bool DataLoader::loadFlights(const std::string& filename, std::vector<Flight*>& flights, 
-                             const std::vector<Aircraft*>& aircrafts) {
+                             const std::vector<Aircraft*>& aircrafts, const std::vector<Crew*>& crewMembers) {
     std::ifstream file(filename);
     if (!file.is_open()) {
         std::cerr << "Failed to open file: " << filename << std::endl;
         return false;
+    }
+    
+    // 创建机组成员ID到指针的映射
+    std::map<std::string, Crew*> crewMap;
+    for (auto* crew : crewMembers) {
+        crewMap[crew->getId()] = crew;
     }
     
     std::string line;
@@ -108,7 +115,7 @@ bool DataLoader::loadFlights(const std::string& filename, std::vector<Flight*>& 
         
         std::vector<std::string> fields = parseCSVLine(line);
         
-        // CSV格式: flightNumber,origin,destination,departureTime,arrivalTime,aircraftType,route,cruisingAltitude,cruisingSpeed,estimatedFuel,alternateAirports
+        // CSV格式: flightNumber,origin,destination,departureTime,arrivalTime,aircraftType,route,cruisingAltitude,cruisingSpeed,estimatedFuel,alternateAirports,crewIds
         if (fields.size() >= 6) {
             std::string flightNumber = fields[0];
             std::string origin = fields[1];
@@ -138,6 +145,25 @@ bool DataLoader::loadFlights(const std::string& filename, std::vector<Flight*>& 
                         alternates.push_back(trim(airport));
                     }
                     flight->setAlternateAirports(alternates);
+                }
+                
+                // 加载机组成员(如果有)
+                if (fields.size() >= 12 && !fields[11].empty()) {
+                    std::vector<Crew*> assignedCrew;
+                    std::stringstream ss(fields[11]);
+                    std::string crewId;
+                    while (std::getline(ss, crewId, ',')) {
+                        crewId = trim(crewId);
+                        auto it = crewMap.find(crewId);
+                        if (it != crewMap.end()) {
+                            assignedCrew.push_back(it->second);
+                        } else {
+                            std::cerr << "Warning: Crew member " << crewId << " not found for flight " << flightNumber << std::endl;
+                        }
+                    }
+                    if (!assignedCrew.empty()) {
+                        flight->assignCrew(assignedCrew);
+                    }
                 }
                 
                 flights.push_back(flight);
@@ -258,7 +284,7 @@ bool DataLoader::saveFlights(const std::string& filename, const std::vector<Flig
     }
     
     // 写入标题行
-    file << "flightNumber,origin,destination,departureTime,arrivalTime,aircraftType,route,cruisingAltitude,cruisingSpeed,estimatedFuel,alternateAirports\n";
+    file << "flightNumber,origin,destination,departureTime,arrivalTime,aircraftType,route,cruisingAltitude,cruisingSpeed,estimatedFuel,alternateAirports,crewIds\n";
     
     // 写入每个航班
     for (const auto& flight : flights) {
@@ -279,6 +305,15 @@ bool DataLoader::saveFlights(const std::string& filename, const std::vector<Flig
         for (size_t i = 0; i < alternates.size(); ++i) {
             file << alternates[i];
             if (i < alternates.size() - 1) file << ",";
+        }
+        file << "\",";
+        
+        // 机组成员IDs(逗号分隔)
+        file << "\"";
+        const auto& crew = flight->getAssignedCrew();
+        for (size_t i = 0; i < crew.size(); ++i) {
+            file << crew[i]->getId();
+            if (i < crew.size() - 1) file << ",";
         }
         file << "\"\n";
     }
@@ -366,8 +401,8 @@ bool DataLoader::loadPassengers(const std::string& filename, std::vector<Passeng
     return true;
 }
 
-// 从CSV文件加载预订数据
-bool DataLoader::loadReservations(const std::string& filename, std::vector<Reservation*>& reservations,
+// 从CSV文件加载预订数据 (新格式: 每个航班一行)
+bool DataLoader::loadReservations(const std::string& filename, std::unordered_map<std::string, Reservation*>& reservations,
                                  const std::vector<Passenger*>& passengers, const std::vector<Flight*>& flights) {
     std::ifstream file(filename);
     if (!file.is_open()) {
@@ -391,51 +426,100 @@ bool DataLoader::loadReservations(const std::string& filename, std::vector<Reser
     std::getline(file, line);
     
     int count = 0;
+    int resNumber = 1; // 自动生成预订号
+    
     while (std::getline(file, line)) {
         if (line.empty()) continue;
         
         std::vector<std::string> fields = parseCSVLine(line);
         
-        // CSV格式: reservationNumber,passportNumber,flightNumber,seatRow,seatCol,status
-        if (fields.size() >= 6) {
-            std::string reservationNumber = fields[0];
-            std::string passportNumber = fields[1];
-            std::string flightNumber = fields[2];
-            int seatRow = std::stoi(fields[3]);
-            char seatCol = fields[4][0];
-            std::string statusStr = fields[5];
+        // 新CSV格式: flightNumber,seatReservations
+        // seatReservations格式: "1A:G12345678:CONFIRMED,1B:G12345678:CONFIRMED,2A:P87654321:CONFIRMED"
+        if (fields.size() >= 2) {
+            std::string flightNumber = fields[0];
+            std::string seatReservations = fields[1];
             
-            // 查找乘客和航班
-            auto passengerIt = passengerMap.find(passportNumber);
+            // 查找航班
             auto flightIt = flightMap.find(flightNumber);
+            if (flightIt == flightMap.end()) {
+                std::cerr << "Warning: Flight " << flightNumber << " not found" << std::endl;
+                continue;
+            }
             
-            if (passengerIt != passengerMap.end() && flightIt != flightMap.end()) {
-                Passenger* passenger = passengerIt->second;
-                Flight* flight = flightIt->second;
-                Seat* seat = flight->getAircraft()->getSeat(seatRow, seatCol);
+            Flight* flight = flightIt->second;
+            
+            // 解析座位预订信息: "1A:G12345678:CONFIRMED,1B:G12345678:CONFIRMED,..."
+            std::stringstream ss(seatReservations);
+            std::string seatInfo;
+            
+            while (std::getline(ss, seatInfo, ',')) {
+                seatInfo = trim(seatInfo);
+                if (seatInfo.empty()) continue;
                 
-                if (seat) {
-                    Reservation* reservation = new Reservation(reservationNumber, passenger, flight, seat);
+                // 解析单个座位信息: "1A:G12345678:CONFIRMED"
+                std::vector<std::string> parts;
+                std::stringstream seatSS(seatInfo);
+                std::string part;
+                while (std::getline(seatSS, part, ':')) {
+                    parts.push_back(trim(part));
+                }
+                
+                if (parts.size() >= 3) {
+                    std::string seatPos = parts[0];      // "1A"
+                    std::string passportNumber = parts[1]; // "G12345678"
+                    std::string statusStr = parts[2];     // "CONFIRMED"
                     
-                    // 设置状态
-                    if (statusStr == "CONFIRMED") reservation->confirm();
-                    else if (statusStr == "CANCELLED") reservation->cancel();
-                    else if (statusStr == "WAITLISTED") reservation->waitlist();
+                    // 解析座位位置 (1A -> row=1, col='A')
+                    int seatRow = 0;
+                    char seatCol = 0;
                     
-                    // 预订座位
-                    if (statusStr == "CONFIRMED" || statusStr == "PENDING") {
-                        flight->getAircraft()->bookSeat(seatRow, seatCol);
+                    // 提取行号和列号
+                    size_t i = 0;
+                    while (i < seatPos.length() && std::isdigit(seatPos[i])) {
+                        seatRow = seatRow * 10 + (seatPos[i] - '0');
+                        i++;
+                    }
+                    if (i < seatPos.length()) {
+                        seatCol = seatPos[i];
                     }
                     
-                    reservations.push_back(reservation);
-                    count++;
+                    // 查找乘客
+                    auto passengerIt = passengerMap.find(passportNumber);
+                    if (passengerIt == passengerMap.end()) {
+                        std::cerr << "Warning: Passenger " << passportNumber << " not found" << std::endl;
+                        continue;
+                    }
+                    
+                    Passenger* passenger = passengerIt->second;
+                    Seat* seat = flight->getAircraft()->getSeat(seatRow, seatCol);
+                    
+                    if (seat) {
+                        // 生成预订号
+                        std::string reservationNumber = "RES" + std::string(3 - std::to_string(resNumber).length(), '0') + std::to_string(resNumber);
+                        resNumber++;
+                        
+                        Reservation* reservation = new Reservation(reservationNumber, passenger, flight, seat);
+                        
+                        // 设置状态
+                        if (statusStr == "CONFIRMED") reservation->confirm();
+                        else if (statusStr == "CANCELLED") reservation->cancel();
+                        else if (statusStr == "WAITLISTED") reservation->waitlist();
+                        
+                        // 预订座位
+                        if (statusStr == "CONFIRMED" || statusStr == "PENDING") {
+                            flight->getAircraft()->bookSeat(seatRow, seatCol);
+                        }
+                        
+                        reservations[reservationNumber] = reservation;
+                        count++;
+                    }
                 }
             }
         }
     }
     
     file.close();
-    std::cout << "Successfully loaded " << count << " reservations" << std::endl;
+    std::cout << "Successfully loaded " << count << " reservations from " << flightMap.size() << " flights" << std::endl;
     return true;
 }
 
@@ -470,37 +554,61 @@ bool DataLoader::savePassengers(const std::string& filename, const std::vector<P
     return true;
 }
 
-// 保存预订数据到CSV文件
-bool DataLoader::saveReservations(const std::string& filename, const std::vector<Reservation*>& reservations) {
+// 保存预订数据到CSV文件 (新格式: 每个航班一行)
+bool DataLoader::saveReservations(const std::string& filename, const std::unordered_map<std::string, Reservation*>& reservations) {
     std::ofstream file(filename);
     if (!file.is_open()) {
         std::cout << "Error: Could not open file for writing: " << filename << std::endl;
         return false;
     }
     
-    // 写入标题行
-    file << "reservationNumber,passportNumber,flightNumber,seatRow,seatCol,status\n";
+    // 按航班分组预订
+    std::map<std::string, std::vector<Reservation*>> flightReservations;
+    for (const auto& pair : reservations) {
+        Reservation* reservation = pair.second;
+        std::string flightNumber = reservation->getFlight()->getFlightNumber();
+        flightReservations[flightNumber].push_back(reservation);
+    }
     
-    // 写入每个预订
-    for (const auto& reservation : reservations) {
-        std::string statusStr = "PENDING";
-        switch (reservation->getStatus()) {
-            case ReservationStatus::CONFIRMED: statusStr = "CONFIRMED"; break;
-            case ReservationStatus::CANCELLED: statusStr = "CANCELLED"; break;
-            case ReservationStatus::WAITLISTED: statusStr = "WAITLISTED"; break;
-            default: break;
+    // 写入标题行
+    file << "flightNumber,seatReservations\n";
+    
+    // 写入每个航班的预订信息
+    for (const auto& flightPair : flightReservations) {
+        std::string flightNumber = flightPair.first;
+        const auto& reservationList = flightPair.second;
+        
+        file << flightNumber << ",\"";
+        
+        // 写入该航班的所有座位预订: "1A:G12345678:CONFIRMED,1B:G12345678:CONFIRMED,..."
+        bool first = true;
+        for (const auto& reservation : reservationList) {
+            if (!first) file << ",";
+            first = false;
+            
+            std::string statusStr = "PENDING";
+            switch (reservation->getStatus()) {
+                case ReservationStatus::CONFIRMED: statusStr = "CONFIRMED"; break;
+                case ReservationStatus::CANCELLED: statusStr = "CANCELLED"; break;
+                case ReservationStatus::WAITLISTED: statusStr = "WAITLISTED"; break;
+                default: break;
+            }
+            
+            // 格式: "行列:护照号:状态" 例如 "1A:G12345678:CONFIRMED"
+            file << reservation->getSeat()->getRow()
+                 << reservation->getSeat()->getCol()
+                 << ":"
+                 << reservation->getPassenger()->getPassportNumber()
+                 << ":"
+                 << statusStr;
         }
         
-        file << reservation->getReservationNumber() << ","
-             << reservation->getPassenger()->getPassportNumber() << ","
-             << reservation->getFlight()->getFlightNumber() << ","
-             << reservation->getSeat()->getRow() << ","
-             << reservation->getSeat()->getCol() << ","
-             << statusStr << "\n";
+        file << "\"\n";
     }
     
     file.close();
-    std::cout << "Successfully saved " << reservations.size() << " reservations to " << filename << std::endl;
+    std::cout << "Successfully saved " << reservations.size() << " reservations (" 
+              << flightReservations.size() << " flights) to " << filename << std::endl;
     return true;
 }
 

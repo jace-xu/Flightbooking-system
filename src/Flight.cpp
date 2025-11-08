@@ -90,6 +90,11 @@ void Flight::assignCrew(const std::vector<Crew*>& crew) {
     assignedCrew = crew;
 }
 
+// 获取机组成员列表
+const std::vector<Crew*>& Flight::getAssignedCrew() const {
+    return assignedCrew;
+}
+
 // 查看机组
 void Flight::viewCrew() const {
     std::cout << "Assigned crew for flight " << flightNumber << ":" << std::endl;

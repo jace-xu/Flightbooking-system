@@ -30,8 +30,39 @@ AirlineReservationSystem::~AirlineReservationSystem() {
 void AirlineReservationSystem::initializeData() {
     // 使用 AirlineData 类初始化所有数据
     AirlineData::initializeAircrafts(aircrafts);
-    AirlineData::initializeFlights(flights, aircrafts);
     AirlineData::initializeCrewMembers(crewMembers);
+    AirlineData::initializeFlights(flights, aircrafts, crewMembers);
+
+    // 加载乘客数据
+    DataLoader::loadPassengers("data/passengers.csv", passengers);
+    
+    // 将加载的乘客添加到树中 (只添加到树,不重复添加到向量)
+    for (auto* passenger : passengers) {
+        PassengerNode* newNode = new PassengerNode(passenger);
+        if (passengerTree == nullptr) {
+            passengerTree = newNode;
+        } else {
+            PassengerNode* current = passengerTree;
+            while (true) {
+                if (passenger->getPassportNumber() < current->passenger->getPassportNumber()) {
+                    if (current->left == nullptr) {
+                        current->left = newNode;
+                        break;
+                    }
+                    current = current->left;
+                } else {
+                    if (current->right == nullptr) {
+                        current->right = newNode;
+                        break;
+                    }
+                    current = current->right;
+                }
+            }
+        }
+    }
+    
+    // 加载预订数据 (这会自动恢复座位状态)
+    DataLoader::loadReservations("data/reservations.csv", reservations, passengers, flights);
 
     // 构建航班图 (用于转机搜索)
     for (const auto& flight : flights) {
@@ -132,19 +163,58 @@ void AirlineReservationSystem::showAdminMenu() {
 
 // 乘客登录
 bool AirlineReservationSystem::passengerLogin() {
-    std::string passportNumber;
-    std::cout << "Enter your passport number: ";
-    std::cin >> passportNumber;
-    // 简化处理，如果乘客不存在则创建新乘客
-    if (findPassenger(passportNumber) == nullptr) {
-        std::string name;
-        std::cout << "Passenger not found. Please enter your name to register: ";
-        std::cin >> name;
+    std::cout << "\n========== Passenger Login / Registration ==========" << std::endl;
+    std::cout << "1. Login with existing passport number" << std::endl;
+    std::cout << "2. Register as new passenger" << std::endl;
+    std::cout << "Enter your choice: ";
+    
+    int choice;
+    std::cin >> choice;
+    
+    if (choice == 1) {
+        // 现有乘客登录
+        std::string passportNumber;
+        std::cout << "\nEnter your passport number: ";
+        std::cin >> passportNumber;
+        
+        if (findPassenger(passportNumber) == nullptr) {
+            std::cout << "Passenger not found. Please register first." << std::endl;
+            return false;
+        } else {
+            std::cout << "Welcome back, " << findPassenger(passportNumber)->getName() << "!" << std::endl;
+            return true;
+        }
+    } else if (choice == 2) {
+        // 新乘客注册
+        std::string name, passportNumber;
+        
+        std::cout << "\n=== New Passenger Registration ===" << std::endl;
+        std::cout << "Enter your name: ";
+        std::cin.ignore(); // 清除输入缓冲区
+        std::getline(std::cin, name);
+        
+        std::cout << "Enter your passport number: ";
+        std::cin >> passportNumber;
+        
+        // 检查护照号是否已存在
+        if (findPassenger(passportNumber) != nullptr) {
+            std::cout << "This passport number is already registered. Please login instead." << std::endl;
+            return false;
+        }
+        
+        // 创建新乘客
         addPassenger(new Passenger(name, passportNumber));
-        std::cout << "Registration successful. Welcome, " << name << "!" << std::endl;
+        std::cout << "\nRegistration successful!" << std::endl;
+        std::cout << "Welcome, " << name << "!" << std::endl;
+        std::cout << "Your passport number: " << passportNumber << std::endl;
+        
+        // 保存乘客数据到CSV
+        savePassengersData();
+        return true;
+    } else {
+        std::cout << "Invalid choice." << std::endl;
+        return false;
     }
-    // 在真实系统中，这里应该有更复杂的验证逻辑
-    return true;
 }
 
 // 管理员登录
@@ -217,6 +287,10 @@ void AirlineReservationSystem::cancelReservation() {
         reservation->getSeat()->unbook();
         reservation->cancel();
         std::cout << "Reservation " << reservationNumber << " has been cancelled." << std::endl;
+        
+        // 保存更改到CSV
+        saveReservationsData();
+        
         // 检查候补名单
         // ...
     } else {
@@ -236,6 +310,9 @@ void AirlineReservationSystem::confirmReservation() {
         if (reservation->getStatus() == ReservationStatus::PENDING) {
             reservation->confirm();
             std::cout << "Reservation " << reservationNumber << " has been confirmed." << std::endl;
+            
+            // 保存更改到CSV
+            saveReservationsData();
         } else {
             std::cout << "This reservation cannot be confirmed (current status: " << (int)reservation->getStatus() << ")." << std::endl;
         }
@@ -574,29 +651,38 @@ Passenger* AirlineReservationSystem::findPassenger(const std::string& passportNu
     return nullptr;
 }
 
-// 添加乘客 (插入到树中)
+// 添加乘客 (插入到树中和向量中)
 void AirlineReservationSystem::addPassenger(Passenger* passenger) {
+    // 检查是否已存在
+    if (findPassenger(passenger->getPassportNumber()) != nullptr) {
+        return; // 已存在,不重复添加
+    }
+    
+    // 添加到树中
     PassengerNode* newNode = new PassengerNode(passenger);
     if (passengerTree == nullptr) {
         passengerTree = newNode;
-        return;
-    }
-    PassengerNode* current = passengerTree;
-    while (true) {
-        if (passenger->getPassportNumber() < current->passenger->getPassportNumber()) {
-            if (current->left == nullptr) {
-                current->left = newNode;
-                return;
+    } else {
+        PassengerNode* current = passengerTree;
+        while (true) {
+            if (passenger->getPassportNumber() < current->passenger->getPassportNumber()) {
+                if (current->left == nullptr) {
+                    current->left = newNode;
+                    break;
+                }
+                current = current->left;
+            } else {
+                if (current->right == nullptr) {
+                    current->right = newNode;
+                    break;
+                }
+                current = current->right;
             }
-            current = current->left;
-        } else {
-            if (current->right == nullptr) {
-                current->right = newNode;
-                return;
-            }
-            current = current->right;
         }
     }
+    
+    // 添加到向量中
+    passengers.push_back(passenger);
 }
 
 // 显示乘客 (中序遍历)
@@ -788,6 +874,8 @@ void AirlineReservationSystem::saveAllData() {
     saveAircraftsData();
     saveFlightsData();
     saveCrewData();
+    savePassengersData();
+    saveReservationsData();
 }
 
 // 保存飞机数据
@@ -803,4 +891,14 @@ void AirlineReservationSystem::saveFlightsData() {
 // 保存机组成员数据
 void AirlineReservationSystem::saveCrewData() {
     DataLoader::saveCrewMembers("data/crew.csv", crewMembers);
+}
+
+// 保存乘客数据
+void AirlineReservationSystem::savePassengersData() {
+    DataLoader::savePassengers("data/passengers.csv", passengers);
+}
+
+// 保存预订数据
+void AirlineReservationSystem::saveReservationsData() {
+    DataLoader::saveReservations("data/reservations.csv", reservations);
 }
