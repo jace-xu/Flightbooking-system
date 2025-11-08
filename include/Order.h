@@ -71,6 +71,12 @@ public:
     // 设置信用卡号
     void setCreditCard(const std::string& cardNumber);
 
+    // 获取票价
+    double getTicketPrice() const;
+
+    // 设置票价
+    void setTicketPrice(double price);
+
     // 将订单状态转换为字符串
     static std::string statusToString(OrderStatus status);
 
@@ -95,6 +101,7 @@ private:
     std::string paymentTime;     // 支付时间
     std::string checkInTime;     // 值机时间
     std::string creditCardLast4; // 信用卡后4位
+    double ticketPrice;          // 票价(美元)
 };
 
 #endif // ORDER_H

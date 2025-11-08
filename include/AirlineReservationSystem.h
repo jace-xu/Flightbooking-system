@@ -115,6 +115,11 @@ private:
     int getLoyaltyPriority(LoyaltyStatus status);
     std::string generateReservationNumber();
     
+    // 价格计算函数
+    double calculateBasePrice(Flight* flight, SeatType seatType);
+    double getLoyaltyDiscount(LoyaltyStatus status);
+    double calculateFinalPrice(Flight* flight, SeatType seatType, LoyaltyStatus loyaltyStatus);
+    
     // 数据保存函数
     void saveAllData();
     void saveAircraftsData();

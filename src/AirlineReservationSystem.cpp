@@ -2,6 +2,7 @@
 #include "FlightPlan.h"
 #include "AirlineData.h"
 #include "DataLoader.h"
+#include "FlightCalculator.h"
 #include <iostream>
 #include <algorithm>
 #include <map>
@@ -449,13 +450,31 @@ void AirlineReservationSystem::bookTicket() {
         selectedSeatType
     );
 
+    // 计算票价
+    double basePrice = calculateBasePrice(selectedFlight, selectedSeatType);
+    double discount = getLoyaltyDiscount(currentPassenger->getLoyaltyStatus());
+    double finalPrice = calculateFinalPrice(selectedFlight, selectedSeatType, currentPassenger->getLoyaltyStatus());
+    
+    // 设置订单票价
+    order->setTicketPrice(finalPrice);
+
     std::cout << "\n========== Booking Successful! ==========" << std::endl;
     std::cout << "Order Number: " << order->getOrderNumber() << std::endl;
     std::cout << "Flight: " << selectedFlight->getFlightNumber() << std::endl;
     std::cout << "Route: " << selectedFlight->getOrigin() << " -> " << selectedFlight->getDestination() << std::endl;
     std::cout << "Date: " << flightDate << std::endl;
     std::cout << "Cabin: " << Order::seatTypeToString(selectedSeatType) << std::endl;
-    std::cout << "Status: PENDING PAYMENT" << std::endl;
+    
+    // 显示价格信息
+    std::cout << "\n--- Ticket Price ---" << std::endl;
+    std::cout << "Base Price: $" << std::fixed << std::setprecision(2) << basePrice << std::endl;
+    if (discount > 0) {
+        std::cout << "Member Discount: " << (discount * 100) << "% OFF" << std::endl;
+        std::cout << "Discount Amount: $" << (basePrice * discount) << std::endl;
+    }
+    std::cout << "Final Price: $" << finalPrice << std::endl;
+    
+    std::cout << "\nStatus: PENDING PAYMENT" << std::endl;
     std::cout << "\nPlease proceed to payment (Option 2 in menu) to complete booking." << std::endl;
     std::cout << "You can cancel this order anytime before payment." << std::endl;
 
@@ -492,6 +511,7 @@ void AirlineReservationSystem::payForTicket() {
         std::cout << (i + 1) << ". Order: " << order->getOrderNumber()
                   << " | Flight: " << order->getFlightNumber()
                   << " | Date: " << order->getFlightDate()
+                  << " | Price: $" << std::fixed << std::setprecision(2) << order->getTicketPrice()
                   << " | Created: " << order->getCreateTime() << std::endl;
     }
 
@@ -537,6 +557,7 @@ void AirlineReservationSystem::payForTicket() {
     std::cout << "Order Number: " << selectedOrder->getOrderNumber() << std::endl;
     std::cout << "Flight: " << selectedOrder->getFlightNumber() << std::endl;
     std::cout << "Date: " << selectedOrder->getFlightDate() << std::endl;
+    std::cout << "Amount Paid: $" << std::fixed << std::setprecision(2) << selectedOrder->getTicketPrice() << std::endl;
     std::cout << "Status: PAID" << std::endl;
     std::cout << "Card: ****" << selectedOrder->getCreditCardLast4() << std::endl;
     std::cout << "\n*** This ticket is NON-REFUNDABLE ***" << std::endl;
@@ -788,6 +809,7 @@ void AirlineReservationSystem::viewMyReservations() {
         std::cout << "Date: " << order->getFlightDate() << std::endl;
         std::cout << "Cabin: " << Order::seatTypeToString(order->getSeatType()) << std::endl;
         std::cout << "Seat: " << (order->getSeatNumber().empty() ? "Not selected" : order->getSeatNumber()) << std::endl;
+        std::cout << "Price: $" << std::fixed << std::setprecision(2) << order->getTicketPrice() << std::endl;
         
         // 显示状态
         std::cout << "Status: ";
@@ -853,30 +875,33 @@ void AirlineReservationSystem::viewPassengerProfile() {
     std::cout << "\n==================== Member Benefits ====================\n";
     
     if (status == LoyaltyStatus::PLATINUM) {
-        std::cout << "✓ Priority Check-in" << std::endl;
-        std::cout << "✓ Priority Boarding" << std::endl;
-        std::cout << "✓ Lounge Access (Premium)" << std::endl;
-        std::cout << "✓ Extra Baggage Allowance (40kg)" << std::endl;
-        std::cout << "✓ Free Seat Selection" << std::endl;
-        std::cout << "✓ Fast Track Security" << std::endl;
-        std::cout << "✓ Complimentary Upgrades (Subject to availability)" << std::endl;
-        std::cout << "✓ 24/7 Dedicated Customer Service" << std::endl;
-        std::cout << "✓ Flexible Booking Changes" << std::endl;
+        std::cout << "- Ticket Discount: 20% OFF" << std::endl;
+        std::cout << "- Priority Check-in" << std::endl;
+        std::cout << "- Priority Boarding" << std::endl;
+        std::cout << "- Lounge Access (Premium)" << std::endl;
+        std::cout << "- Extra Baggage Allowance (40kg)" << std::endl;
+        std::cout << "- Free Seat Selection" << std::endl;
+        std::cout << "- Fast Track Security" << std::endl;
+        std::cout << "- Complimentary Upgrades (Subject to availability)" << std::endl;
+        std::cout << "- 24/7 Dedicated Customer Service" << std::endl;
+        std::cout << "- Flexible Booking Changes" << std::endl;
     } else if (status == LoyaltyStatus::GOLD) {
-        std::cout << "✓ Priority Check-in" << std::endl;
-        std::cout << "✓ Priority Boarding" << std::endl;
-        std::cout << "✓ Lounge Access (Standard)" << std::endl;
-        std::cout << "✓ Extra Baggage Allowance (30kg)" << std::endl;
-        std::cout << "✓ Free Seat Selection" << std::endl;
-        std::cout << "✓ Fast Track Security" << std::endl;
-        std::cout << "✓ Flexible Booking Changes" << std::endl;
+        std::cout << "- Ticket Discount: 15% OFF" << std::endl;
+        std::cout << "- Priority Check-in" << std::endl;
+        std::cout << "- Priority Boarding" << std::endl;
+        std::cout << "- Lounge Access (Standard)" << std::endl;
+        std::cout << "- Extra Baggage Allowance (30kg)" << std::endl;
+        std::cout << "- Free Seat Selection" << std::endl;
+        std::cout << "- Fast Track Security" << std::endl;
+        std::cout << "- Flexible Booking Changes" << std::endl;
     } else if (status == LoyaltyStatus::SILVER) {
-        std::cout << "✓ Priority Check-in" << std::endl;
-        std::cout << "✓ Priority Boarding" << std::endl;
-        std::cout << "✓ Extra Baggage Allowance (25kg)" << std::endl;
-        std::cout << "✓ Free Seat Selection" << std::endl;
+        std::cout << "- Ticket Discount: 10% OFF" << std::endl;
+        std::cout << "- Priority Check-in" << std::endl;
+        std::cout << "- Priority Boarding" << std::endl;
+        std::cout << "- Extra Baggage Allowance (25kg)" << std::endl;
+        std::cout << "- Free Seat Selection" << std::endl;
     } else {
-        std::cout << "✓ Standard Baggage Allowance (20kg)" << std::endl;
+        std::cout << "- Standard Baggage Allowance (20kg)" << std::endl;
         std::cout << "\nUpgrade your membership to enjoy more benefits!" << std::endl;
     }
     
@@ -1472,6 +1497,68 @@ std::string AirlineReservationSystem::generateReservationNumber() {
         ss << chars[distribution(generator)];
     }
     return ss.str();
+}
+
+// 计算基础票价 (根据航程距离和仓位等级)
+double AirlineReservationSystem::calculateBasePrice(Flight* flight, SeatType seatType) {
+    if (!flight || !flight->getOriginAirport() || !flight->getDestinationAirport()) {
+        return 0.0;
+    }
+
+    // 使用FlightCalculator计算航程距离(公里)
+    double distanceKm = FlightCalculator::calculateDistance(
+        flight->getOriginAirport(), 
+        flight->getDestinationAirport()
+    );
+
+    // 基础价格系数 (美元/公里)
+    double basePricePerKm = 0.15;
+    
+    // 不同仓位的价格系数
+    double cabinMultiplier = 1.0;
+    switch (seatType) {
+        case SeatType::FIRST_CLASS:
+            cabinMultiplier = 4.0;  // 头等舱是基础价格的4倍
+            break;
+        case SeatType::BUSINESS_CLASS:
+            cabinMultiplier = 2.5;  // 商务舱是基础价格的2.5倍
+            break;
+        case SeatType::PREMIUM_ECONOMY:
+            cabinMultiplier = 1.5;  // 超级经济舱是基础价格的1.5倍
+            break;
+        case SeatType::ECONOMY_CLASS:
+            cabinMultiplier = 1.0;  // 经济舱是基础价格
+            break;
+    }
+
+    // 计算基础价格
+    double basePrice = distanceKm * basePricePerKm * cabinMultiplier;
+    
+    return basePrice;
+}
+
+// 获取会员折扣率
+double AirlineReservationSystem::getLoyaltyDiscount(LoyaltyStatus status) {
+    switch (status) {
+        case LoyaltyStatus::PLATINUM:
+            return 0.20;  // 白金卡20%折扣
+        case LoyaltyStatus::GOLD:
+            return 0.15;  // 金卡15%折扣
+        case LoyaltyStatus::SILVER:
+            return 0.10;  // 银卡10%折扣
+        case LoyaltyStatus::NONE:
+        default:
+            return 0.0;   // 无折扣
+    }
+}
+
+// 计算最终票价 (应用会员折扣)
+double AirlineReservationSystem::calculateFinalPrice(Flight* flight, SeatType seatType, LoyaltyStatus loyaltyStatus) {
+    double basePrice = calculateBasePrice(flight, seatType);
+    double discount = getLoyaltyDiscount(loyaltyStatus);
+    double finalPrice = basePrice * (1.0 - discount);
+    
+    return finalPrice;
 }
 
 // 保存所有数据到CSV文件

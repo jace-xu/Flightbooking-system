@@ -19,7 +19,7 @@ Order::Order(const std::string& orderNumber, const std::string& passportNumber,
     : orderNumber(orderNumber), passportNumber(passportNumber), 
       flightNumber(flightNumber), flightDate(flightDate),
       seatNumber(seatNumber), status(status), seatType(seatType),
-      createTime(getCurrentTimeString()), paymentTime(""), checkInTime(""), creditCardLast4("") {}
+      createTime(getCurrentTimeString()), paymentTime(""), checkInTime(""), creditCardLast4(""), ticketPrice(0.0) {}
 
 // 获取订单号
 std::string Order::getOrderNumber() const {
@@ -108,6 +108,16 @@ void Order::setCreditCard(const std::string& cardNumber) {
     } else {
         creditCardLast4 = cardNumber;
     }
+}
+
+// 获取票价
+double Order::getTicketPrice() const {
+    return ticketPrice;
+}
+
+// 设置票价
+void Order::setTicketPrice(double price) {
+    ticketPrice = price;
 }
 
 // 将订单状态转换为字符串
