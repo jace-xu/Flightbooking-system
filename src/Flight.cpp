@@ -101,6 +101,13 @@ void Flight::assignCrew(const std::vector<Crew*>& crew) {
     assignedCrew = crew;
 }
 
+// 添加单个机组成员
+void Flight::addCrewMember(Crew* crew) {
+    if (crew) {
+        assignedCrew.push_back(crew);
+    }
+}
+
 // 获取机组成员列表
 const std::vector<Crew*>& Flight::getAssignedCrew() const {
     return assignedCrew;
@@ -117,4 +124,9 @@ void Flight::viewCrew() const {
         std::cout << "  - " << member->getName() << " (" << member->getId() << "), Role: "
                   << (member->getRole() == CrewRole::PILOT ? "Pilot" : "Cabin Crew") << std::endl;
     }
+}
+
+// 添加备降机场
+void Flight::addAlternateAirport(const std::string& airportCode) {
+    alternateAirports.push_back(airportCode);
 }

@@ -61,11 +61,17 @@ public:
     // 分配机组
     void assignCrew(const std::vector<Crew*>& crew);
 
+    // 添加单个机组成员
+    void addCrewMember(Crew* crew);
+
     // 获取机组成员列表
     const std::vector<Crew*>& getAssignedCrew() const;
 
     // 查看机组
     void viewCrew() const;
+
+    // 添加备降机场
+    void addAlternateAirport(const std::string& airportCode);
 
 private:
     std::string flightNumber;   // 航班号

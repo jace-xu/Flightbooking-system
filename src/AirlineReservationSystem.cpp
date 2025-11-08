@@ -256,6 +256,7 @@ void AirlineReservationSystem::showAdminMenu() {
         std::cout << "5. View flight status" << std::endl;
         std::cout << "6. Generate Flight Briefing" << std::endl;
         std::cout << "7. Generate Flight Plan for Crew" << std::endl;
+        std::cout << "8. Schedule New Flight (Auto)" << std::endl;
         std::cout << "0. Back to Main Menu" << std::endl;
         std::cout << "Enter your choice: ";
         std::cin >> choice;
@@ -267,6 +268,7 @@ void AirlineReservationSystem::showAdminMenu() {
             case 5: viewFlightStatus(); break;
             case 6: generateFlightBriefing(); break;
             case 7: generateFlightPlan(); break;
+            case 8: scheduleNewFlight(); break;
             case 0: break;
             default: std::cout << "Invalid choice. Please try again." << std::endl;
         }
@@ -1594,4 +1596,274 @@ void AirlineReservationSystem::savePassengersData() {
 // 保存预订数据
 void AirlineReservationSystem::saveReservationsData() {
     DataLoader::saveReservations("data/reservations.csv", reservations);
+}
+
+// ==================== 自动选择最优机型 ====================
+// 根据航程自动选择最合适的飞机型号
+// 规则: 如果航程超过所有飞机的最大航程,使用A380
+//      否则,优先选择航程接近飞行距离的最小飞机
+Aircraft* AirlineReservationSystem::selectOptimalAircraft(double distanceKm) {
+    if (aircrafts.empty()) {
+        std::cerr << "No aircraft available!" << std::endl;
+        return nullptr;
+    }
+    
+    // 查找所有能够完成此航程的飞机
+    std::vector<Aircraft*> suitableAircrafts;
+    Aircraft* a380 = nullptr;
+    
+    for (Aircraft* aircraft : aircrafts) {
+        if (aircraft->getType() == "A380-800") {
+            a380 = aircraft;
+        }
+        if (aircraft->getMaxRange() >= distanceKm) {
+            suitableAircrafts.push_back(aircraft);
+        }
+    }
+    
+    // 如果没有飞机能完成航程,使用A380
+    if (suitableAircrafts.empty()) {
+        std::cout << "Distance " << distanceKm << " km exceeds all aircraft ranges. Using A380-800." << std::endl;
+        return a380;
+    }
+    
+    // 找出最合适的飞机: 航程最接近飞行距离的最小飞机
+    Aircraft* optimalAircraft = suitableAircrafts[0];
+    int minSeats = optimalAircraft->getTotalSeats();
+    double minRangeDiff = optimalAircraft->getMaxRange() - distanceKm;
+    
+    for (Aircraft* aircraft : suitableAircrafts) {
+        int seats = aircraft->getTotalSeats();
+        double rangeDiff = aircraft->getMaxRange() - distanceKm;
+        
+        // 优先选择航程接近的,其次选择座位数少的
+        if (rangeDiff < minRangeDiff || (rangeDiff == minRangeDiff && seats < minSeats)) {
+            optimalAircraft = aircraft;
+            minSeats = seats;
+            minRangeDiff = rangeDiff;
+        }
+    }
+    
+    std::cout << "Selected aircraft: " << optimalAircraft->getType() 
+              << " (Max Range: " << optimalAircraft->getMaxRange() << " km, "
+              << "Total Seats: " << optimalAircraft->getTotalSeats() << ")" << std::endl;
+    
+    return optimalAircraft;
+}
+
+// ==================== 自动分配机组成员 ====================
+// 根据飞机型号自动分配有资质的机组人员
+std::vector<Crew*> AirlineReservationSystem::assignCrewForAircraft(const std::string& aircraftType) {
+    std::vector<Crew*> assignedCrew;
+    
+    // 1. 查找有资质的机长
+    Crew* pilot = nullptr;
+    for (Crew* crew : crewMembers) {
+        if (crew->getRole() == CrewRole::PILOT) {
+            const auto& qualifications = crew->getQualifications();
+            if (std::find(qualifications.begin(), qualifications.end(), aircraftType) != qualifications.end()) {
+                pilot = crew;
+                assignedCrew.push_back(pilot);
+                std::cout << "Assigned pilot: " << pilot->getName() << " (" << pilot->getId() << ")" << std::endl;
+                break;
+            }
+        }
+    }
+    
+    if (!pilot) {
+        std::cout << "Warning: No qualified pilot found for " << aircraftType << std::endl;
+    }
+    
+    // 2. 分配乘务员 (根据飞机大小分配2-4名)
+    int cabinCrewNeeded = 2; // 默认2名
+    // 根据飞机型号判断需要的乘务员数量
+    if (aircraftType.find("A380") != std::string::npos || 
+        aircraftType.find("777-300ER") != std::string::npos ||
+        aircraftType.find("A350") != std::string::npos) {
+        cabinCrewNeeded = 4;
+    } else if (aircraftType.find("787") != std::string::npos ||
+               aircraftType.find("A330") != std::string::npos ||
+               aircraftType.find("777-200ER") != std::string::npos) {
+        cabinCrewNeeded = 3;
+    }
+    
+    int cabinCrewAssigned = 0;
+    for (Crew* crew : crewMembers) {
+        if (cabinCrewAssigned >= cabinCrewNeeded) break;
+        
+        if (crew->getRole() == CrewRole::CABIN_CREW) {
+            const auto& qualifications = crew->getQualifications();
+            if (std::find(qualifications.begin(), qualifications.end(), aircraftType) != qualifications.end()) {
+                assignedCrew.push_back(crew);
+                std::cout << "Assigned cabin crew: " << crew->getName() << " (" << crew->getId() << ")" << std::endl;
+                cabinCrewAssigned++;
+            }
+        }
+    }
+    
+    if (cabinCrewAssigned < cabinCrewNeeded) {
+        std::cout << "Warning: Only assigned " << cabinCrewAssigned 
+                  << " cabin crew members (needed " << cabinCrewNeeded << ")" << std::endl;
+    }
+    
+    return assignedCrew;
+}
+
+// ==================== 查找最近的备降机场 ====================
+// 使用简单搜索算法找到距离目的地最近的机场作为备降机场
+Airport* AirlineReservationSystem::findNearestAlternateAirport(Airport* destination) {
+    if (!destination || airports.size() < 2) {
+        return nullptr;
+    }
+    
+    Airport* nearestAirport = nullptr;
+    double minDistance = 999999.0;
+    
+    for (Airport* airport : airports) {
+        // 跳过目的地机场本身
+        if (airport->getIATACode() == destination->getIATACode()) {
+            continue;
+        }
+        
+        // 计算距离
+        double distance = FlightCalculator::calculateDistance(destination, airport);
+        
+        if (distance < minDistance) {
+            minDistance = distance;
+            nearestAirport = airport;
+        }
+    }
+    
+    if (nearestAirport) {
+        std::cout << "Selected alternate airport: " << nearestAirport->getName() 
+                  << " (" << nearestAirport->getIATACode() << "), "
+                  << "Distance: " << std::fixed << std::setprecision(1) << minDistance << " km" << std::endl;
+    }
+    
+    return nearestAirport;
+}
+
+// ==================== 自动安排新航班 ====================
+// 管理员功能: 输入时间地点信息,自动安排机型、机组、生成飞行计划
+void AirlineReservationSystem::scheduleNewFlight() {
+    std::cout << "\n========== Schedule New Flight ==========" << std::endl;
+    
+    std::string flightNumber, originCode, destCode, departureTime, arrivalTime, flightDate;
+    
+    // 输入航班基本信息
+    std::cout << "Enter flight number (e.g., CA123): ";
+    std::cin >> flightNumber;
+    
+    // 检查航班号是否已存在
+    if (findFlight(flightNumber)) {
+        std::cout << "Error: Flight number already exists!" << std::endl;
+        return;
+    }
+    
+    std::cout << "Enter origin airport code (e.g., PEK): ";
+    std::cin >> originCode;
+    
+    std::cout << "Enter destination airport code (e.g., LAX): ";
+    std::cin >> destCode;
+    
+    std::cout << "Enter departure time (HH:MM): ";
+    std::cin >> departureTime;
+    
+    std::cout << "Enter arrival time (HH:MM or HH:MM+1): ";
+    std::cin >> arrivalTime;
+    
+    std::cout << "Enter flight date (YYYY-MM-DD): ";
+    std::cin >> flightDate;
+    
+    // 查找机场
+    Airport* originAirport = nullptr;
+    Airport* destAirport = nullptr;
+    
+    for (Airport* airport : airports) {
+        if (airport->getIATACode() == originCode) {
+            originAirport = airport;
+        }
+        if (airport->getIATACode() == destCode) {
+            destAirport = airport;
+        }
+    }
+    
+    if (!originAirport || !destAirport) {
+        std::cout << "Error: Invalid airport code(s)!" << std::endl;
+        return;
+    }
+    
+    // 计算航程
+    double distance = FlightCalculator::calculateDistance(originAirport, destAirport);
+    std::cout << "\nFlight distance: " << std::fixed << std::setprecision(1) << distance << " km" << std::endl;
+    
+    // 自动选择最优机型
+    std::cout << "\n--- Selecting Optimal Aircraft ---" << std::endl;
+    Aircraft* selectedAircraft = selectOptimalAircraft(distance);
+    
+    if (!selectedAircraft) {
+        std::cout << "Error: Cannot select suitable aircraft!" << std::endl;
+        return;
+    }
+    
+    // 自动分配机组
+    std::cout << "\n--- Assigning Crew Members ---" << std::endl;
+    std::vector<Crew*> assignedCrew = assignCrewForAircraft(selectedAircraft->getType());
+    
+    if (assignedCrew.empty()) {
+        std::cout << "Error: Cannot assign crew members!" << std::endl;
+        return;
+    }
+    
+    // 创建新航班
+    Flight* newFlight = new Flight(flightNumber, originCode, destCode, 
+                                   departureTime, arrivalTime, selectedAircraft, flightDate);
+    
+    // 设置机场信息
+    newFlight->setOriginAirport(originAirport);
+    newFlight->setDestinationAirport(destAirport);
+    
+    // 分配机组
+    for (Crew* crew : assignedCrew) {
+        newFlight->addCrewMember(crew);
+    }
+    
+    // 设置飞行参数
+    double cruiseSpeed = selectedAircraft->getCruiseSpeed();
+    if (cruiseSpeed == 0) cruiseSpeed = 850.0; // 默认巡航速度
+    
+    double flightTime = FlightCalculator::calculateFlightTime(distance, cruiseSpeed);
+    double fuelRequired = FlightCalculator::calculateFuelRequired(
+        distance, selectedAircraft->getFuelCoefficient(), 0);
+    
+    newFlight->setCruisingSpeed(std::to_string((int)cruiseSpeed) + " km/h");
+    newFlight->setCruisingAltitude("FL390"); // 默认巡航高度
+    newFlight->setEstimatedFuel(fuelRequired);
+    newFlight->setRoute("Direct"); // 简化航路
+    
+    // 查找并设置备降机场
+    std::cout << "\n--- Finding Alternate Airport ---" << std::endl;
+    Airport* alternateAirport = findNearestAlternateAirport(destAirport);
+    if (alternateAirport) {
+        newFlight->addAlternateAirport(alternateAirport->getIATACode());
+    }
+    
+    // 添加到系统
+    flights.push_back(newFlight);
+    
+    // 保存数据
+    saveFlightsData();
+    
+    std::cout << "\n========================================" << std::endl;
+    std::cout << "Flight " << flightNumber << " has been successfully scheduled!" << std::endl;
+    std::cout << "========================================" << std::endl;
+    
+    // 显示飞行计划
+    std::cout << "\nWould you like to view the flight plan? (y/n): ";
+    char choice;
+    std::cin >> choice;
+    if (choice == 'y' || choice == 'Y') {
+        FlightPlan plan(newFlight);
+        plan.display();
+    }
 }

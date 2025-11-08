@@ -124,7 +124,7 @@ bool DataLoader::loadAircrafts(const std::string& filename, std::vector<Aircraft
         
         std::vector<std::string> fields = parseCSVLine(line);
         
-        // CSV格式: type,firstClassRows,businessClassRows,premiumEconomyRows,economyClassRows,seatsPerRow
+        // CSV格式: type,firstClassRows,businessClassRows,premiumEconomyRows,economyClassRows,seatsPerRow,maxRangeKm
         if (fields.size() >= 6) {
             std::string type = fields[0];
             int firstClassRows = std::stoi(fields[1]);
@@ -133,8 +133,16 @@ bool DataLoader::loadAircrafts(const std::string& filename, std::vector<Aircraft
             int economyClassRows = std::stoi(fields[4]);
             int seatsPerRow = std::stoi(fields[5]);
             
-            aircrafts.push_back(new Aircraft(type, firstClassRows, businessClassRows, 
-                                            premiumEconomyRows, economyClassRows, seatsPerRow));
+            Aircraft* aircraft = new Aircraft(type, firstClassRows, businessClassRows, 
+                                            premiumEconomyRows, economyClassRows, seatsPerRow);
+            
+            // 如果有maxRangeKm字段,读取并设置
+            if (fields.size() >= 7) {
+                double maxRangeKm = std::stod(fields[6]);
+                aircraft->setMaxRange(maxRangeKm);
+            }
+            
+            aircrafts.push_back(aircraft);
             count++;
         }
     }
