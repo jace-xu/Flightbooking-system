@@ -2,6 +2,7 @@
 #include "FlightPlan.h"
 #include "AirlineData.h"
 #include "DataLoader.h"
+#include "FlightCalculator.h"
 #include <iostream>
 #include <algorithm>
 #include <map>
@@ -219,12 +220,13 @@ void AirlineReservationSystem::showPassengerMenu() {
     int choice;
     do {
         std::cout << "\n--- Passenger Menu ---" << std::endl;
-        std::cout << "1. Search and Book Flight (预订航班)" << std::endl;
-        std::cout << "2. Pay for Ticket (付款出票)" << std::endl;
-        std::cout << "3. Check In (值机选座)" << std::endl;
-        std::cout << "4. View My Orders (查看我的订单)" << std::endl;
-        std::cout << "5. Cancel Order (取消订单)" << std::endl;
-        std::cout << "6. Search for flights (搜索航班)" << std::endl;
+        std::cout << "1. Search and Book Flight" << std::endl;
+        std::cout << "2. Pay for Ticket" << std::endl;
+        std::cout << "3. Check In" << std::endl;
+        std::cout << "4. View My Orders" << std::endl;
+        std::cout << "5. Cancel Order" << std::endl;
+        std::cout << "6. Search for Flights" << std::endl;
+        std::cout << "7. My Profile" << std::endl;
         std::cout << "0. Back to Main Menu" << std::endl;
         std::cout << "Enter your choice: ";
         std::cin >> choice;
@@ -235,6 +237,7 @@ void AirlineReservationSystem::showPassengerMenu() {
             case 4: viewMyReservations(); break;
             case 5: cancelReservation(); break;
             case 6: searchFlights(); break;
+            case 7: viewPassengerProfile(); break;
             case 0: break;
             default: std::cout << "Invalid choice. Please try again." << std::endl;
         }
@@ -253,6 +256,7 @@ void AirlineReservationSystem::showAdminMenu() {
         std::cout << "5. View flight status" << std::endl;
         std::cout << "6. Generate Flight Briefing" << std::endl;
         std::cout << "7. Generate Flight Plan for Crew" << std::endl;
+        std::cout << "8. Schedule New Flight (Auto)" << std::endl;
         std::cout << "0. Back to Main Menu" << std::endl;
         std::cout << "Enter your choice: ";
         std::cin >> choice;
@@ -264,6 +268,7 @@ void AirlineReservationSystem::showAdminMenu() {
             case 5: viewFlightStatus(); break;
             case 6: generateFlightBriefing(); break;
             case 7: generateFlightPlan(); break;
+            case 8: scheduleNewFlight(); break;
             case 0: break;
             default: std::cout << "Invalid choice. Please try again." << std::endl;
         }
@@ -354,7 +359,7 @@ void AirlineReservationSystem::bookTicket() {
     }
 
     std::string origin, destination;
-    std::cout << "\n========== Book Flight (预订航班) ==========\n";
+    std::cout << "\n========== Book Flight ==========\n";
     std::cout << "Enter origin airport code (e.g., PEK): ";
     std::cin >> origin;
     std::cout << "Enter destination airport code (e.g., LAX): ";
@@ -379,6 +384,7 @@ void AirlineReservationSystem::bookTicket() {
         Flight* flight = directFlights[i];
         std::cout << (i + 1) << ". Flight " << flight->getFlightNumber() 
                   << " | " << flight->getOrigin() << " -> " << flight->getDestination()
+                  << " | Date: " << flight->getFlightDate()
                   << " | Departs: " << flight->getDepartureTime()
                   << " | Arrives: " << flight->getArrivalTime()
                   << " | Aircraft: " << flight->getAircraft()->getType() << std::endl;
@@ -396,24 +402,81 @@ void AirlineReservationSystem::bookTicket() {
 
     Flight* selectedFlight = directFlights[flightChoice - 1];
 
+    // 选择仓位等级
+    std::cout << "\n--- Select Cabin Class ---" << std::endl;
+    std::cout << "1. First Class" << std::endl;
+    std::cout << "2. Business Class" << std::endl;
+    std::cout << "3. Premium Economy" << std::endl;
+    std::cout << "4. Economy Class" << std::endl;
+    std::cout << "Enter your choice (1-4): ";
+    
+    int cabinChoice;
+    std::cin >> cabinChoice;
+    
+    SeatType selectedSeatType;
+    switch (cabinChoice) {
+        case 1:
+            selectedSeatType = SeatType::FIRST_CLASS;
+            break;
+        case 2:
+            selectedSeatType = SeatType::BUSINESS_CLASS;
+            break;
+        case 3:
+            selectedSeatType = SeatType::PREMIUM_ECONOMY;
+            break;
+        case 4:
+            selectedSeatType = SeatType::ECONOMY_CLASS;
+            break;
+        default:
+            std::cout << "Invalid choice. Defaulting to Economy Class." << std::endl;
+            selectedSeatType = SeatType::ECONOMY_CLASS;
+    }
+
     // 输入航班日期
     std::string flightDate;
-    std::cout << "Enter flight date (YYYY-MM-DD): ";
+    std::cout << "\nEnter flight date (YYYY-MM-DD, must match " << selectedFlight->getFlightDate() << "): ";
     std::cin >> flightDate;
+
+    // 验证日期是否匹配
+    if (flightDate != selectedFlight->getFlightDate()) {
+        std::cout << "Error: Flight " << selectedFlight->getFlightNumber() 
+                  << " is only available on " << selectedFlight->getFlightDate() << std::endl;
+        return;
+    }
 
     // 创建订单 (待付款状态)
     Order* order = orderManager.createOrder(
         currentPassenger->getPassportNumber(),
         selectedFlight->getFlightNumber(),
-        flightDate
+        flightDate,
+        selectedSeatType
     );
+
+    // 计算票价
+    double basePrice = calculateBasePrice(selectedFlight, selectedSeatType);
+    double discount = getLoyaltyDiscount(currentPassenger->getLoyaltyStatus());
+    double finalPrice = calculateFinalPrice(selectedFlight, selectedSeatType, currentPassenger->getLoyaltyStatus());
+    
+    // 设置订单票价
+    order->setTicketPrice(finalPrice);
 
     std::cout << "\n========== Booking Successful! ==========" << std::endl;
     std::cout << "Order Number: " << order->getOrderNumber() << std::endl;
     std::cout << "Flight: " << selectedFlight->getFlightNumber() << std::endl;
     std::cout << "Route: " << selectedFlight->getOrigin() << " -> " << selectedFlight->getDestination() << std::endl;
     std::cout << "Date: " << flightDate << std::endl;
-    std::cout << "Status: PENDING PAYMENT (待付款)" << std::endl;
+    std::cout << "Cabin: " << Order::seatTypeToString(selectedSeatType) << std::endl;
+    
+    // 显示价格信息
+    std::cout << "\n--- Ticket Price ---" << std::endl;
+    std::cout << "Base Price: $" << std::fixed << std::setprecision(2) << basePrice << std::endl;
+    if (discount > 0) {
+        std::cout << "Member Discount: " << (discount * 100) << "% OFF" << std::endl;
+        std::cout << "Discount Amount: $" << (basePrice * discount) << std::endl;
+    }
+    std::cout << "Final Price: $" << finalPrice << std::endl;
+    
+    std::cout << "\nStatus: PENDING PAYMENT" << std::endl;
     std::cout << "\nPlease proceed to payment (Option 2 in menu) to complete booking." << std::endl;
     std::cout << "You can cancel this order anytime before payment." << std::endl;
 
@@ -450,6 +513,7 @@ void AirlineReservationSystem::payForTicket() {
         std::cout << (i + 1) << ". Order: " << order->getOrderNumber()
                   << " | Flight: " << order->getFlightNumber()
                   << " | Date: " << order->getFlightDate()
+                  << " | Price: $" << std::fixed << std::setprecision(2) << order->getTicketPrice()
                   << " | Created: " << order->getCreateTime() << std::endl;
     }
 
@@ -495,7 +559,8 @@ void AirlineReservationSystem::payForTicket() {
     std::cout << "Order Number: " << selectedOrder->getOrderNumber() << std::endl;
     std::cout << "Flight: " << selectedOrder->getFlightNumber() << std::endl;
     std::cout << "Date: " << selectedOrder->getFlightDate() << std::endl;
-    std::cout << "Status: PAID (已付款)" << std::endl;
+    std::cout << "Amount Paid: $" << std::fixed << std::setprecision(2) << selectedOrder->getTicketPrice() << std::endl;
+    std::cout << "Status: PAID" << std::endl;
     std::cout << "Card: ****" << selectedOrder->getCreditCardLast4() << std::endl;
     std::cout << "\n*** This ticket is NON-REFUNDABLE ***" << std::endl;
     std::cout << "Please proceed to check-in (Option 3) to select your seat." << std::endl;
@@ -555,6 +620,7 @@ void AirlineReservationSystem::checkIn() {
 
     // 显示座位图
     std::cout << "\n========== Seat Selection ==========\n";
+    std::cout << "Your cabin class: " << Order::seatTypeToString(selectedOrder->getSeatType()) << std::endl;
     flight->getAircraft()->displaySeatMap();
 
     // 选择座位
@@ -573,6 +639,14 @@ void AirlineReservationSystem::checkIn() {
 
     if (seat->isBooked()) {
         std::cout << "This seat is already occupied. Please choose another seat." << std::endl;
+        return;
+    }
+
+    // 验证座位类型是否匹配订单的仓位等级
+    if (seat->getType() != selectedOrder->getSeatType()) {
+        std::cout << "Error: This seat does not match your cabin class." << std::endl;
+        std::cout << "Your cabin: " << Order::seatTypeToString(selectedOrder->getSeatType()) << std::endl;
+        std::cout << "Seat type: " << Order::seatTypeToString(seat->getType()) << std::endl;
         return;
     }
 
@@ -603,7 +677,7 @@ void AirlineReservationSystem::checkIn() {
     std::cout << "Order Number: " << selectedOrder->getOrderNumber() << std::endl;
     std::cout << "Flight: " << selectedOrder->getFlightNumber() << std::endl;
     std::cout << "Seat: " << row << col << std::endl;
-    std::cout << "Status: CHECKED IN (已值机)" << std::endl;
+    std::cout << "Status: CHECKED IN" << std::endl;
     std::cout << "\nYou are ready to board. Have a pleasant flight!" << std::endl;
 
     // 保存数据
@@ -709,6 +783,7 @@ void AirlineReservationSystem::searchFlights() {
     for (const auto& flight : flights) {
         std::cout << flight->getFlightNumber() << " | "
                   << flight->getOrigin() << " -> " << flight->getDestination() << " | "
+                  << "Date: " << flight->getFlightDate() << " | "
                   << flight->getDepartureTime() << " - " << flight->getArrivalTime() << " | "
                   << flight->getAircraft()->getType() << std::endl;
     }
@@ -734,35 +809,118 @@ void AirlineReservationSystem::viewMyReservations() {
         std::cout << "\nOrder Number: " << order->getOrderNumber() << std::endl;
         std::cout << "Flight: " << order->getFlightNumber() << std::endl;
         std::cout << "Date: " << order->getFlightDate() << std::endl;
+        std::cout << "Cabin: " << Order::seatTypeToString(order->getSeatType()) << std::endl;
         std::cout << "Seat: " << (order->getSeatNumber().empty() ? "Not selected" : order->getSeatNumber()) << std::endl;
+        std::cout << "Price: $" << std::fixed << std::setprecision(2) << order->getTicketPrice() << std::endl;
         
         // 显示状态
         std::cout << "Status: ";
         switch (order->getStatus()) {
             case OrderStatus::PENDING_PAYMENT:
-                std::cout << "PENDING PAYMENT (待付款)" << std::endl;
+                std::cout << "PENDING PAYMENT" << std::endl;
                 break;
             case OrderStatus::PAID:
-                std::cout << "PAID (已付款 - 需值机)" << std::endl;
+                std::cout << "PAID (Need check-in)" << std::endl;
                 if (!order->getPaymentTime().empty()) {
                     std::cout << "Payment Time: " << order->getPaymentTime() << std::endl;
                     std::cout << "Card: ****" << order->getCreditCardLast4() << std::endl;
                 }
                 break;
             case OrderStatus::CHECKED_IN:
-                std::cout << "CHECKED IN (已值机)" << std::endl;
+                std::cout << "CHECKED IN" << std::endl;
                 if (!order->getCheckInTime().empty()) {
                     std::cout << "Check-In Time: " << order->getCheckInTime() << std::endl;
                 }
                 break;
             case OrderStatus::CANCELLED:
-                std::cout << "CANCELLED (已取消)" << std::endl;
+                std::cout << "CANCELLED" << std::endl;
                 break;
         }
         
         std::cout << "Created: " << order->getCreateTime() << std::endl;
         std::cout << "---------------------------------------------------" << std::endl;
     }
+}
+
+// 查看乘客个人信息和会员权益
+void AirlineReservationSystem::viewPassengerProfile() {
+    if (!currentPassenger) {
+        std::cout << "Error: Please login first." << std::endl;
+        return;
+    }
+
+    std::cout << "\n==================== My Profile ====================\n";
+    std::cout << "Name: " << currentPassenger->getName() << std::endl;
+    std::cout << "Passport Number: " << currentPassenger->getPassportNumber() << std::endl;
+    
+    // 显示会员等级
+    std::cout << "\nMembership Tier: ";
+    LoyaltyStatus status = currentPassenger->getLoyaltyStatus();
+    std::string tierName;
+    switch (status) {
+        case LoyaltyStatus::PLATINUM:
+            tierName = "PLATINUM";
+            break;
+        case LoyaltyStatus::GOLD:
+            tierName = "GOLD";
+            break;
+        case LoyaltyStatus::SILVER:
+            tierName = "SILVER";
+            break;
+        case LoyaltyStatus::NONE:
+            tierName = "REGULAR";
+            break;
+    }
+    std::cout << tierName << std::endl;
+
+    // 显示会员权益
+    std::cout << "\n==================== Member Benefits ====================\n";
+    
+    if (status == LoyaltyStatus::PLATINUM) {
+        std::cout << "- Ticket Discount: 20% OFF" << std::endl;
+        std::cout << "- Priority Check-in" << std::endl;
+        std::cout << "- Priority Boarding" << std::endl;
+        std::cout << "- Lounge Access (Premium)" << std::endl;
+        std::cout << "- Extra Baggage Allowance (40kg)" << std::endl;
+        std::cout << "- Free Seat Selection" << std::endl;
+        std::cout << "- Fast Track Security" << std::endl;
+        std::cout << "- Complimentary Upgrades (Subject to availability)" << std::endl;
+        std::cout << "- 24/7 Dedicated Customer Service" << std::endl;
+        std::cout << "- Flexible Booking Changes" << std::endl;
+    } else if (status == LoyaltyStatus::GOLD) {
+        std::cout << "- Ticket Discount: 15% OFF" << std::endl;
+        std::cout << "- Priority Check-in" << std::endl;
+        std::cout << "- Priority Boarding" << std::endl;
+        std::cout << "- Lounge Access (Standard)" << std::endl;
+        std::cout << "- Extra Baggage Allowance (30kg)" << std::endl;
+        std::cout << "- Free Seat Selection" << std::endl;
+        std::cout << "- Fast Track Security" << std::endl;
+        std::cout << "- Flexible Booking Changes" << std::endl;
+    } else if (status == LoyaltyStatus::SILVER) {
+        std::cout << "- Ticket Discount: 10% OFF" << std::endl;
+        std::cout << "- Priority Check-in" << std::endl;
+        std::cout << "- Priority Boarding" << std::endl;
+        std::cout << "- Extra Baggage Allowance (25kg)" << std::endl;
+        std::cout << "- Free Seat Selection" << std::endl;
+    } else {
+        std::cout << "- Standard Baggage Allowance (20kg)" << std::endl;
+        std::cout << "\nUpgrade your membership to enjoy more benefits!" << std::endl;
+    }
+    
+    std::cout << "\n=====================================================\n";
+    
+    // 显示订单统计
+    std::vector<Order*> myOrders = orderManager.getOrdersByPassport(currentPassenger->getPassportNumber());
+    std::cout << "\nTotal Orders: " << myOrders.size() << std::endl;
+    
+    int completedFlights = 0;
+    for (const auto& order : myOrders) {
+        if (order->getStatus() == OrderStatus::CHECKED_IN) {
+            completedFlights++;
+        }
+    }
+    std::cout << "Completed Flights: " << completedFlights << std::endl;
+    std::cout << "=====================================================\n";
 }
 
 // 管理飞机型号
@@ -835,39 +993,76 @@ void AirlineReservationSystem::manageFlights() {
 
 // 添加航班
 void AirlineReservationSystem::addFlight() {
-    std::string fn, origin, dest, dep, arr, acType;
+    std::string flightNumber, originCode, destCode, departureTime, arrivalTime, flightDate;
+    
     std::cout << "Enter new flight number: ";
-    std::cin >> fn;
-    std::cout << "Enter origin: ";
-    std::cin >> origin;
-    std::cout << "Enter destination: ";
-    std::cin >> dest;
+    std::cin >> flightNumber;
+    
+    // 检查航班号是否已存在
+    if (findFlight(flightNumber)) {
+        std::cout << "Error: Flight number already exists!" << std::endl;
+        return;
+    }
+    
+    std::cout << "Enter origin airport code: ";
+    std::cin >> originCode;
+    std::cout << "Enter destination airport code: ";
+    std::cin >> destCode;
     std::cout << "Enter departure time (HH:MM): ";
-    std::cin >> dep;
-    std::cout << "Enter arrival time (HH:MM): ";
-    std::cin >> arr;
-    std::cout << "Enter aircraft type: ";
-    std::cin >> acType;
+    std::cin >> departureTime;
+    std::cout << "Enter arrival time (HH:MM or HH:MM+1): ";
+    std::cin >> arrivalTime;
+    std::cout << "Enter flight date (YYYY-MM-DD): ";
+    std::cin >> flightDate;
 
-    Aircraft* selectedAircraft = nullptr;
-    for (auto& ac : aircrafts) {
-        if (ac->getType() == acType) {
-            selectedAircraft = ac;
-            break;
+    // 查找机场
+    Airport* originAirport = nullptr;
+    Airport* destAirport = nullptr;
+    
+    for (Airport* airport : airports) {
+        if (airport->getIATACode() == originCode) {
+            originAirport = airport;
+        }
+        if (airport->getIATACode() == destCode) {
+            destAirport = airport;
         }
     }
-
-    if (selectedAircraft) {
-        Flight* newFlight = new Flight(fn, origin, dest, dep, arr, selectedAircraft);
-        flights.push_back(newFlight);
-        flightGraph[origin].push_back(newFlight); // 更新图
-        std::cout << "Flight " << fn << " added successfully." << std::endl;
-        
-        // 保存到CSV文件
-        saveFlightsData();
-    } else {
-        std::cout << "Error: Aircraft type '" << acType << "' not found." << std::endl;
+    
+    if (!originAirport || !destAirport) {
+        std::cout << "Error: Invalid airport code(s)!" << std::endl;
+        return;
     }
+    
+    // 计算航程
+    double distance = FlightCalculator::calculateDistance(originAirport, destAirport);
+    std::cout << "\nFlight distance: " << std::fixed << std::setprecision(1) << distance << " km" << std::endl;
+    
+    // 自动选择最优机型
+    std::cout << "Automatically selecting optimal aircraft..." << std::endl;
+    Aircraft* selectedAircraft = selectOptimalAircraft(distance);
+    
+    if (!selectedAircraft) {
+        std::cout << "Error: Cannot select suitable aircraft!" << std::endl;
+        return;
+    }
+
+    // 创建新航班
+    Flight* newFlight = new Flight(flightNumber, originCode, destCode, 
+                                   departureTime, arrivalTime, selectedAircraft, flightDate);
+    
+    // 设置机场信息
+    newFlight->setOriginAirport(originAirport);
+    newFlight->setDestinationAirport(destAirport);
+    
+    // 添加到系统
+    flights.push_back(newFlight);
+    flightGraph[originCode].push_back(newFlight); // 更新图
+    
+    std::cout << "\nFlight " << flightNumber << " added successfully!" << std::endl;
+    std::cout << "Aircraft: " << selectedAircraft->getType() << std::endl;
+    
+    // 保存到CSV文件
+    saveFlightsData();
 }
 
 // 删除航班
@@ -1084,16 +1279,7 @@ void AirlineReservationSystem::generateFlightPlan() {
         }
     }
 
-    FlightPlan plan(flight);
-
-    // 查找备降机场 (从目的地出发的直飞航班)
-    std::vector<std::string> alternates;
-    if (flightGraph.count(flight->getDestination())) {
-        for (const auto& f : flightGraph.at(flight->getDestination())) {
-            alternates.push_back(f->getDestination());
-        }
-    }
-    plan.setAlternateAirports(alternates);
+    FlightPlan plan(flight, airports);
 
     // 传入乘客数量显示飞行计划
     plan.displayWithPassengerCount(checkedInPassengers);
@@ -1343,6 +1529,68 @@ std::string AirlineReservationSystem::generateReservationNumber() {
     return ss.str();
 }
 
+// 计算基础票价 (根据航程距离和仓位等级)
+double AirlineReservationSystem::calculateBasePrice(Flight* flight, SeatType seatType) {
+    if (!flight || !flight->getOriginAirport() || !flight->getDestinationAirport()) {
+        return 0.0;
+    }
+
+    // 使用FlightCalculator计算航程距离(公里)
+    double distanceKm = FlightCalculator::calculateDistance(
+        flight->getOriginAirport(), 
+        flight->getDestinationAirport()
+    );
+
+    // 基础价格系数 (美元/公里)
+    double basePricePerKm = 0.15;
+    
+    // 不同仓位的价格系数
+    double cabinMultiplier = 1.0;
+    switch (seatType) {
+        case SeatType::FIRST_CLASS:
+            cabinMultiplier = 4.0;  // 头等舱是基础价格的4倍
+            break;
+        case SeatType::BUSINESS_CLASS:
+            cabinMultiplier = 2.5;  // 商务舱是基础价格的2.5倍
+            break;
+        case SeatType::PREMIUM_ECONOMY:
+            cabinMultiplier = 1.5;  // 超级经济舱是基础价格的1.5倍
+            break;
+        case SeatType::ECONOMY_CLASS:
+            cabinMultiplier = 1.0;  // 经济舱是基础价格
+            break;
+    }
+
+    // 计算基础价格
+    double basePrice = distanceKm * basePricePerKm * cabinMultiplier;
+    
+    return basePrice;
+}
+
+// 获取会员折扣率
+double AirlineReservationSystem::getLoyaltyDiscount(LoyaltyStatus status) {
+    switch (status) {
+        case LoyaltyStatus::PLATINUM:
+            return 0.20;  // 白金卡20%折扣
+        case LoyaltyStatus::GOLD:
+            return 0.15;  // 金卡15%折扣
+        case LoyaltyStatus::SILVER:
+            return 0.10;  // 银卡10%折扣
+        case LoyaltyStatus::NONE:
+        default:
+            return 0.0;   // 无折扣
+    }
+}
+
+// 计算最终票价 (应用会员折扣)
+double AirlineReservationSystem::calculateFinalPrice(Flight* flight, SeatType seatType, LoyaltyStatus loyaltyStatus) {
+    double basePrice = calculateBasePrice(flight, seatType);
+    double discount = getLoyaltyDiscount(loyaltyStatus);
+    double finalPrice = basePrice * (1.0 - discount);
+    
+    return finalPrice;
+}
+
 // 保存所有数据到CSV文件
 void AirlineReservationSystem::saveAllData() {
     saveAircraftsData();
@@ -1376,4 +1624,254 @@ void AirlineReservationSystem::savePassengersData() {
 // 保存预订数据
 void AirlineReservationSystem::saveReservationsData() {
     DataLoader::saveReservations("data/reservations.csv", reservations);
+}
+
+// ==================== 自动选择最优机型 ====================
+// 根据航程自动选择最合适的飞机型号
+// 规则: 如果航程超过所有飞机的最大航程,使用A380
+//      否则,优先选择航程接近飞行距离的最小飞机
+Aircraft* AirlineReservationSystem::selectOptimalAircraft(double distanceKm) {
+    if (aircrafts.empty()) {
+        std::cerr << "No aircraft available!" << std::endl;
+        return nullptr;
+    }
+    
+    // 查找所有能够完成此航程的飞机
+    std::vector<Aircraft*> suitableAircrafts;
+    Aircraft* a380 = nullptr;
+    
+    for (Aircraft* aircraft : aircrafts) {
+        if (aircraft->getType() == "A380-800") {
+            a380 = aircraft;
+        }
+        if (aircraft->getMaxRange() >= distanceKm) {
+            suitableAircrafts.push_back(aircraft);
+        }
+    }
+    
+    // 如果没有飞机能完成航程,使用A380
+    if (suitableAircrafts.empty()) {
+        std::cout << "Distance " << distanceKm << " km exceeds all aircraft ranges. Using A380-800." << std::endl;
+        return a380;
+    }
+    
+    // 找出最合适的飞机: 航程最接近飞行距离的最小飞机
+    Aircraft* optimalAircraft = suitableAircrafts[0];
+    int minSeats = optimalAircraft->getTotalSeats();
+    double minRangeDiff = optimalAircraft->getMaxRange() - distanceKm;
+    
+    for (Aircraft* aircraft : suitableAircrafts) {
+        int seats = aircraft->getTotalSeats();
+        double rangeDiff = aircraft->getMaxRange() - distanceKm;
+        
+        // 优先选择航程接近的,其次选择座位数少的
+        if (rangeDiff < minRangeDiff || (rangeDiff == minRangeDiff && seats < minSeats)) {
+            optimalAircraft = aircraft;
+            minSeats = seats;
+            minRangeDiff = rangeDiff;
+        }
+    }
+    
+    std::cout << "Selected aircraft: " << optimalAircraft->getType() 
+              << " (Max Range: " << optimalAircraft->getMaxRange() << " km, "
+              << "Total Seats: " << optimalAircraft->getTotalSeats() << ")" << std::endl;
+    
+    return optimalAircraft;
+}
+
+// ==================== 自动分配机组成员 ====================
+// 根据飞机型号自动分配有资质的机组人员
+std::vector<Crew*> AirlineReservationSystem::assignCrewForAircraft(const std::string& aircraftType) {
+    std::vector<Crew*> assignedCrew;
+    
+    // 1. 查找有资质的机长
+    Crew* pilot = nullptr;
+    for (Crew* crew : crewMembers) {
+        if (crew->getRole() == CrewRole::PILOT) {
+            const auto& qualifications = crew->getQualifications();
+            if (std::find(qualifications.begin(), qualifications.end(), aircraftType) != qualifications.end()) {
+                pilot = crew;
+                assignedCrew.push_back(pilot);
+                std::cout << "Assigned pilot: " << pilot->getName() << " (" << pilot->getId() << ")" << std::endl;
+                break;
+            }
+        }
+    }
+    
+    if (!pilot) {
+        std::cout << "Warning: No qualified pilot found for " << aircraftType << std::endl;
+    }
+    
+    // 2. 分配乘务员 (根据飞机大小分配2-4名)
+    int cabinCrewNeeded = 2; // 默认2名
+    // 根据飞机型号判断需要的乘务员数量
+    if (aircraftType.find("A380") != std::string::npos || 
+        aircraftType.find("777-300ER") != std::string::npos ||
+        aircraftType.find("A350") != std::string::npos) {
+        cabinCrewNeeded = 4;
+    } else if (aircraftType.find("787") != std::string::npos ||
+               aircraftType.find("A330") != std::string::npos ||
+               aircraftType.find("777-200ER") != std::string::npos) {
+        cabinCrewNeeded = 3;
+    }
+    
+    int cabinCrewAssigned = 0;
+    for (Crew* crew : crewMembers) {
+        if (cabinCrewAssigned >= cabinCrewNeeded) break;
+        
+        if (crew->getRole() == CrewRole::CABIN_CREW) {
+            const auto& qualifications = crew->getQualifications();
+            if (std::find(qualifications.begin(), qualifications.end(), aircraftType) != qualifications.end()) {
+                assignedCrew.push_back(crew);
+                std::cout << "Assigned cabin crew: " << crew->getName() << " (" << crew->getId() << ")" << std::endl;
+                cabinCrewAssigned++;
+            }
+        }
+    }
+    
+    if (cabinCrewAssigned < cabinCrewNeeded) {
+        std::cout << "Warning: Only assigned " << cabinCrewAssigned 
+                  << " cabin crew members (needed " << cabinCrewNeeded << ")" << std::endl;
+    }
+    
+    return assignedCrew;
+}
+
+// ==================== 查找最近的备降机场 ====================
+// 使用简单搜索算法找到距离目的地最近的机场作为备降机场
+Airport* AirlineReservationSystem::findNearestAlternateAirport(Airport* destination) {
+    if (!destination || airports.size() < 2) {
+        return nullptr;
+    }
+    
+    Airport* nearestAirport = nullptr;
+    double minDistance = 999999.0;
+    
+    for (Airport* airport : airports) {
+        // 跳过目的地机场本身
+        if (airport->getIATACode() == destination->getIATACode()) {
+            continue;
+        }
+        
+        // 计算距离
+        double distance = FlightCalculator::calculateDistance(destination, airport);
+        
+        if (distance < minDistance) {
+            minDistance = distance;
+            nearestAirport = airport;
+        }
+    }
+    
+    if (nearestAirport) {
+        std::cout << "Selected alternate airport: " << nearestAirport->getName() 
+                  << " (" << nearestAirport->getIATACode() << "), "
+                  << "Distance: " << std::fixed << std::setprecision(1) << minDistance << " km" << std::endl;
+    }
+    
+    return nearestAirport;
+}
+
+// ==================== 自动安排新航班 ====================
+// 管理员功能: 输入时间地点信息,自动安排机型、机组、生成飞行计划
+void AirlineReservationSystem::scheduleNewFlight() {
+    std::cout << "\n========== Schedule New Flight ==========" << std::endl;
+    
+    std::string flightNumber, originCode, destCode, departureTime, arrivalTime, flightDate;
+    
+    // 输入航班基本信息
+    std::cout << "Enter flight number (e.g., CA123): ";
+    std::cin >> flightNumber;
+    
+    // 检查航班号是否已存在
+    if (findFlight(flightNumber)) {
+        std::cout << "Error: Flight number already exists!" << std::endl;
+        return;
+    }
+    
+    std::cout << "Enter origin airport code (e.g., PEK): ";
+    std::cin >> originCode;
+    
+    std::cout << "Enter destination airport code (e.g., LAX): ";
+    std::cin >> destCode;
+    
+    std::cout << "Enter departure time (HH:MM): ";
+    std::cin >> departureTime;
+    
+    std::cout << "Enter arrival time (HH:MM or HH:MM+1): ";
+    std::cin >> arrivalTime;
+    
+    std::cout << "Enter flight date (YYYY-MM-DD): ";
+    std::cin >> flightDate;
+    
+    // 查找机场
+    Airport* originAirport = nullptr;
+    Airport* destAirport = nullptr;
+    
+    for (Airport* airport : airports) {
+        if (airport->getIATACode() == originCode) {
+            originAirport = airport;
+        }
+        if (airport->getIATACode() == destCode) {
+            destAirport = airport;
+        }
+    }
+    
+    if (!originAirport || !destAirport) {
+        std::cout << "Error: Invalid airport code(s)!" << std::endl;
+        return;
+    }
+    
+    // 计算航程
+    double distance = FlightCalculator::calculateDistance(originAirport, destAirport);
+    std::cout << "\nFlight distance: " << std::fixed << std::setprecision(1) << distance << " km" << std::endl;
+    
+    // 自动选择最优机型
+    std::cout << "\n--- Selecting Optimal Aircraft ---" << std::endl;
+    Aircraft* selectedAircraft = selectOptimalAircraft(distance);
+    
+    if (!selectedAircraft) {
+        std::cout << "Error: Cannot select suitable aircraft!" << std::endl;
+        return;
+    }
+    
+    // 自动分配机组
+    std::cout << "\n--- Assigning Crew Members ---" << std::endl;
+    std::vector<Crew*> assignedCrew = assignCrewForAircraft(selectedAircraft->getType());
+    
+    if (assignedCrew.empty()) {
+        std::cout << "Error: Cannot assign crew members!" << std::endl;
+        return;
+    }
+    
+    // 创建新航班
+    Flight* newFlight = new Flight(flightNumber, originCode, destCode, 
+                                   departureTime, arrivalTime, selectedAircraft, flightDate);
+    
+    // 设置机场信息
+    newFlight->setOriginAirport(originAirport);
+    newFlight->setDestinationAirport(destAirport);
+    
+    // 分配机组
+    for (Crew* crew : assignedCrew) {
+        newFlight->addCrewMember(crew);
+    }
+    
+    // 添加到系统
+    flights.push_back(newFlight);
+    
+    // 保存数据
+    saveFlightsData();
+    
+    std::cout << "\n========================================" << std::endl;
+    std::cout << "Flight " << flightNumber << " has been successfully scheduled!" << std::endl;
+    std::cout << "========================================" << std::endl;
+    
+    // 显示飞行计划
+    std::cout << "\nWould you like to view the flight plan? (y/n): ";
+    char choice;
+    std::cin >> choice;
+    if (choice == 'y' || choice == 'Y') {
+        FlightPlan plan(newFlight, airports);
+        plan.display();
+    }
 }

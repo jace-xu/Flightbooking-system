@@ -8,11 +8,8 @@
 // 飞行计划类
 class FlightPlan {
 public:
-    // 构造函数
-    FlightPlan(Flight* flight);
-
-    // 设置备降机场
-    void setAlternateAirports(const std::vector<std::string>& airports);
+    // 构造函数 - 需要传入所有机场列表用于查找备降机场
+    FlightPlan(Flight* flight, const std::vector<Airport*>& airports);
 
     // 显示飞行计划
     void display() const;
@@ -22,11 +19,10 @@ public:
 
 private:
     Flight* flight; // 关联的航班
-    std::string route; // 计划航路 (模拟)
-    std::string cruisingAltitude; // 巡航高度 (模拟)
-    std::string cruisingSpeed; // 巡航速度 (模拟)
-    double estimatedFuel; // 预计燃油 (模拟)
-    std::vector<std::string> alternateAirports; // 备降机场
+    std::vector<Airport*> airports; // 所有机场列表
+    
+    // 辅助方法: 查找最近的备降机场
+    Airport* findNearestAlternateAirport(Airport* destination) const;
 };
 
 #endif // FLIGHT_PLAN_H

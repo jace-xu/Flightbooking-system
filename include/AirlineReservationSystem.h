@@ -91,6 +91,7 @@ private:
     void changeReservation();
     void searchFlights();
     void viewMyReservations();   // 查看我的订单
+    void viewPassengerProfile(); // 查看个人信息和会员权益
 
     // 管理员功能
     void viewPassengerList();
@@ -109,10 +110,19 @@ private:
     void addCrewMember();
     void viewCrewMembers();
     void assignCrewToFlight();
+    void scheduleNewFlight(); // 新增: 自动安排航班
+    Aircraft* selectOptimalAircraft(double distanceKm); // 新增: 自动选择最优机型
+    std::vector<Crew*> assignCrewForAircraft(const std::string& aircraftType); // 新增: 自动分配机组
+    Airport* findNearestAlternateAirport(Airport* destination); // 新增: 查找最近备降机场
     std::vector<std::vector<Flight*>> findConnectingFlights(const std::string& origin, const std::string& destination);
     void findConnectingFlightsDFS(const std::string& current, const std::string& destination, std::vector<Flight*>& path, std::vector<bool>& visited, std::vector<std::vector<Flight*>>& result);
     int getLoyaltyPriority(LoyaltyStatus status);
     std::string generateReservationNumber();
+    
+    // 价格计算函数
+    double calculateBasePrice(Flight* flight, SeatType seatType);
+    double getLoyaltyDiscount(LoyaltyStatus status);
+    double calculateFinalPrice(Flight* flight, SeatType seatType, LoyaltyStatus loyaltyStatus);
     
     // 数据保存函数
     void saveAllData();

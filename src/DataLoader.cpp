@@ -124,7 +124,7 @@ bool DataLoader::loadAircrafts(const std::string& filename, std::vector<Aircraft
         
         std::vector<std::string> fields = parseCSVLine(line);
         
-        // CSV格式: type,firstClassRows,businessClassRows,premiumEconomyRows,economyClassRows,seatsPerRow
+        // CSV格式: type,firstClassRows,businessClassRows,premiumEconomyRows,economyClassRows,seatsPerRow,maxRangeKm
         if (fields.size() >= 6) {
             std::string type = fields[0];
             int firstClassRows = std::stoi(fields[1]);
@@ -133,8 +133,16 @@ bool DataLoader::loadAircrafts(const std::string& filename, std::vector<Aircraft
             int economyClassRows = std::stoi(fields[4]);
             int seatsPerRow = std::stoi(fields[5]);
             
-            aircrafts.push_back(new Aircraft(type, firstClassRows, businessClassRows, 
-                                            premiumEconomyRows, economyClassRows, seatsPerRow));
+            Aircraft* aircraft = new Aircraft(type, firstClassRows, businessClassRows, 
+                                            premiumEconomyRows, economyClassRows, seatsPerRow);
+            
+            // 如果有maxRangeKm字段,读取并设置
+            if (fields.size() >= 7) {
+                double maxRangeKm = std::stod(fields[6]);
+                aircraft->setMaxRange(maxRangeKm);
+            }
+            
+            aircrafts.push_back(aircraft);
             count++;
         }
     }
@@ -176,20 +184,21 @@ bool DataLoader::loadFlights(const std::string& filename, std::vector<Flight*>& 
         
         std::vector<std::string> fields = parseCSVLine(line);
         
-        // 新的CSV格式: flightNumber,origin,destination,departureTime,arrivalTime,aircraftType,crewIds
-        if (fields.size() >= 6) {
+        // 新的CSV格式: flightNumber,origin,destination,departureTime,arrivalTime,flightDate,aircraftType,crewIds
+        if (fields.size() >= 7) {
             std::string flightNumber = fields[0];
             std::string origin = fields[1];
             std::string destination = fields[2];
             std::string departureTime = fields[3];
             std::string arrivalTime = fields[4];
-            std::string aircraftType = fields[5];
+            std::string flightDate = fields[5];
+            std::string aircraftType = fields[6];
             
             // 查找对应的飞机
             int aircraftIndex = findAircraftIndex(aircraftType, aircrafts);
             if (aircraftIndex != -1) {
                 Flight* flight = new Flight(flightNumber, origin, destination, 
-                                           departureTime, arrivalTime, aircrafts[aircraftIndex]);
+                                           departureTime, arrivalTime, aircrafts[aircraftIndex], flightDate);
                 
                 // 关联机场
                 auto originIt = airportMap.find(origin);
@@ -201,38 +210,10 @@ bool DataLoader::loadFlights(const std::string& filename, std::vector<Flight*>& 
                     flight->setDestinationAirport(destIt->second);
                 }
                 
-                // 自动生成基本的飞行计划信息
-                if (originIt != airportMap.end() && destIt != airportMap.end()) {
-                    // 生成简单的航路
-                    std::string route = origin + " DCT " + destination;
-                    flight->setRoute(route);
-                    
-                    // 根据距离设置巡航高度
-                    // 使用FlightCalculator计算距离需要include头文件,这里暂用默认值
-                    flight->setCruisingAltitude("FL370");
-                    
-                    // 设置巡航速度(马赫数)
-                    flight->setCruisingSpeed("M0.84");
-                    
-                    // 设置备降机场为附近大型机场
-                    std::vector<std::string> alternates;
-                    if (destination == "PEK") {
-                        alternates.push_back("PVG");
-                        alternates.push_back("TSN");
-                    } else if (destination == "LAX") {
-                        alternates.push_back("SFO");
-                        alternates.push_back("ONT");
-                    } else if (destination == "JFK") {
-                        alternates.push_back("EWR");
-                        alternates.push_back("BOS");
-                    }
-                    flight->setAlternateAirports(alternates);
-                }
-                
                 // 加载机组成员(如果有)
-                if (fields.size() >= 7 && !fields[6].empty()) {
+                if (fields.size() >= 8 && !fields[7].empty()) {
                     std::vector<Crew*> assignedCrew;
-                    std::stringstream ss(fields[6]);
+                    std::stringstream ss(fields[7]);
                     std::string crewId;
                     while (std::getline(ss, crewId, ',')) {
                         crewId = trim(crewId);
@@ -365,8 +346,8 @@ bool DataLoader::saveFlights(const std::string& filename, const std::vector<Flig
         return false;
     }
     
-    // 写入标题行
-    file << "flightNumber,origin,destination,departureTime,arrivalTime,aircraftType,route,cruisingAltitude,cruisingSpeed,estimatedFuel,alternateAirports,crewIds\n";
+    // 写入标题行 - 只保存基本字段
+    file << "flightNumber,origin,destination,departureTime,arrivalTime,flightDate,aircraftType,crewIds\n";
     
     // 写入每个航班
     for (const auto& flight : flights) {
@@ -375,20 +356,8 @@ bool DataLoader::saveFlights(const std::string& filename, const std::vector<Flig
              << flight->getDestination() << ","
              << flight->getDepartureTime() << ","
              << flight->getArrivalTime() << ","
-             << flight->getAircraft()->getType() << ","
-             << escapeCSVField(flight->getRoute()) << ","
-             << flight->getCruisingAltitude() << ","
-             << flight->getCruisingSpeed() << ","
-             << flight->getEstimatedFuel() << ",";
-        
-        // 备降机场(逗号分隔)
-        file << "\"";
-        const auto& alternates = flight->getAlternateAirports();
-        for (size_t i = 0; i < alternates.size(); ++i) {
-            file << alternates[i];
-            if (i < alternates.size() - 1) file << ",";
-        }
-        file << "\",";
+             << flight->getFlightDate() << ","
+             << flight->getAircraft()->getType() << ",";
         
         // 机组成员IDs(逗号分隔)
         file << "\"";

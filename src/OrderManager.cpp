@@ -31,9 +31,9 @@ std::string OrderManager::generateOrderNumber() {
 // 创建新订单
 Order* OrderManager::createOrder(const std::string& passportNumber, 
                                 const std::string& flightNumber, 
-                                const std::string& flightDate) {
+                                const std::string& flightDate, SeatType seatType) {
     std::string orderNumber = generateOrderNumber();
-    Order* order = new Order(orderNumber, passportNumber, flightNumber, flightDate);
+    Order* order = new Order(orderNumber, passportNumber, flightNumber, flightDate, "", OrderStatus::PENDING_PAYMENT, seatType);
     orders[orderNumber] = order;
     return order;
 }
@@ -111,28 +111,40 @@ bool OrderManager::loadFromCSV(const std::string& filename) {
 
         std::stringstream ss(line);
         std::string orderNumber, passportNumber, flightNumber, flightDate;
-        std::string seatNumber, statusStr, createTime, paymentTime, checkInTime, cardLast4;
+        std::string seatNumber, seatTypeStr, statusStr, createTime, paymentTime, checkInTime, cardLast4, priceStr;
 
         std::getline(ss, orderNumber, ',');
         std::getline(ss, passportNumber, ',');
         std::getline(ss, flightNumber, ',');
         std::getline(ss, flightDate, ',');
         std::getline(ss, seatNumber, ',');
+        std::getline(ss, seatTypeStr, ',');
         std::getline(ss, statusStr, ',');
         std::getline(ss, createTime, ',');
         std::getline(ss, paymentTime, ',');
         std::getline(ss, checkInTime, ',');
         std::getline(ss, cardLast4, ',');
+        std::getline(ss, priceStr, ',');
 
         // 创建订单对象
         OrderStatus status = Order::stringToStatus(statusStr);
+        SeatType seatType = seatTypeStr.empty() ? SeatType::ECONOMY_CLASS : Order::stringToSeatType(seatTypeStr);
         Order* order = new Order(orderNumber, passportNumber, flightNumber, flightDate, 
-                                seatNumber, status);
+                                seatNumber, status, seatType);
         
         // 设置时间信息
         if (!paymentTime.empty()) order->setPaymentTime(paymentTime);
         if (!checkInTime.empty()) order->setCheckInTime(checkInTime);
         if (!cardLast4.empty()) order->setCreditCard("************" + cardLast4);
+        
+        // 设置票价
+        if (!priceStr.empty()) {
+            try {
+                order->setTicketPrice(std::stod(priceStr));
+            } catch (...) {
+                order->setTicketPrice(0.0);
+            }
+        }
 
         orders[orderNumber] = order;
 
@@ -162,7 +174,7 @@ bool OrderManager::saveToCSV(const std::string& filename) {
     }
 
     // 写入表头
-    file << "orderNumber,passportNumber,flightNumber,flightDate,seatNumber,status,createTime,paymentTime,checkInTime,creditCardLast4\n";
+    file << "orderNumber,passportNumber,flightNumber,flightDate,seatNumber,seatType,status,createTime,paymentTime,checkInTime,creditCardLast4,ticketPrice\n";
 
     // 写入订单数据
     for (const auto& pair : orders) {
@@ -172,11 +184,13 @@ bool OrderManager::saveToCSV(const std::string& filename) {
              << order->getFlightNumber() << ","
              << order->getFlightDate() << ","
              << order->getSeatNumber() << ","
+             << Order::seatTypeToString(order->getSeatType()) << ","
              << Order::statusToString(order->getStatus()) << ","
              << order->getCreateTime() << ","
              << order->getPaymentTime() << ","
              << order->getCheckInTime() << ","
-             << order->getCreditCardLast4() << "\n";
+             << order->getCreditCardLast4() << ","
+             << std::fixed << std::setprecision(2) << order->getTicketPrice() << "\n";
     }
 
     file.close();

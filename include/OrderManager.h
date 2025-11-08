@@ -20,7 +20,7 @@ public:
 
     // 创建新订单
     Order* createOrder(const std::string& passportNumber, const std::string& flightNumber, 
-                      const std::string& flightDate);
+                      const std::string& flightDate, SeatType seatType = SeatType::ECONOMY_CLASS);
 
     // 根据订单号获取订单
     Order* getOrder(const std::string& orderNumber);

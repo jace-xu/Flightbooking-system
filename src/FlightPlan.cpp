@@ -4,18 +4,35 @@
 #include <iomanip>
 
 // 构造函数
-FlightPlan::FlightPlan(Flight* flight) : flight(flight) {
-    // 从Flight对象读取飞行计划数据
-    this->route = flight->getRoute();
-    this->cruisingAltitude = flight->getCruisingAltitude();
-    this->cruisingSpeed = flight->getCruisingSpeed();
-    this->estimatedFuel = flight->getEstimatedFuel();
-    this->alternateAirports = flight->getAlternateAirports();
+FlightPlan::FlightPlan(Flight* flight, const std::vector<Airport*>& airports) 
+    : flight(flight), airports(airports) {
 }
 
-// 设置备降机场
-void FlightPlan::setAlternateAirports(const std::vector<std::string>& airports) {
-    this->alternateAirports = airports;
+// 查找最近的备降机场
+Airport* FlightPlan::findNearestAlternateAirport(Airport* destination) const {
+    if (!destination || airports.size() < 2) {
+        return nullptr;
+    }
+    
+    Airport* nearestAirport = nullptr;
+    double minDistance = 999999.0;
+    
+    for (Airport* airport : airports) {
+        // 跳过目的地机场本身
+        if (airport->getIATACode() == destination->getIATACode()) {
+            continue;
+        }
+        
+        // 计算距离
+        double distance = FlightCalculator::calculateDistance(destination, airport);
+        
+        if (distance < minDistance) {
+            minDistance = distance;
+            nearestAirport = airport;
+        }
+    }
+    
+    return nearestAirport;
 }
 
 // 显示飞行计划
@@ -33,7 +50,9 @@ void FlightPlan::display() const {
 
     // 航班基本信息
     std::cout << std::setw(20) << "FLIGHT" << std::setw(20) << "DATE" << std::setw(20) << "AIRCRAFT" << std::endl;
-    std::cout << std::setw(20) << flight->getFlightNumber() << std::setw(20) << "2025-11-08" << std::setw(20) << aircraft->getType() << std::endl;
+    std::cout << std::setw(20) << flight->getFlightNumber() 
+              << std::setw(20) << flight->getFlightDate() 
+              << std::setw(20) << aircraft->getType() << std::endl;
     std::cout << "--------------------------------------------------------" << std::endl;
 
     // 航线信息
@@ -49,12 +68,15 @@ void FlightPlan::display() const {
     }
     std::cout << "--------------------------------------------------------" << std::endl;
 
-    // 计算距离和飞行时间
+    // 实时计算距离和飞行时间
     double distance = 0.0;
     double flightTime = 0.0;
+    double cruiseSpeed = aircraft->getCruiseSpeed();
+    if (cruiseSpeed == 0) cruiseSpeed = 850.0; // 默认巡航速度
+    
     if (originAirport && destAirport) {
         distance = FlightCalculator::calculateDistance(originAirport, destAirport);
-        flightTime = FlightCalculator::calculateFlightTime(distance, aircraft->getCruiseSpeed());
+        flightTime = FlightCalculator::calculateFlightTime(distance, cruiseSpeed);
         
         std::cout << "DISTANCE: " << std::fixed << std::setprecision(1) << distance << " km" << std::endl;
         std::cout << "ESTIMATED FLIGHT TIME: " << std::fixed << std::setprecision(1) << flightTime 
@@ -62,15 +84,17 @@ void FlightPlan::display() const {
         std::cout << "--------------------------------------------------------" << std::endl;
     }
 
-    // 飞行参数
-    std::cout << "PLANNED ROUTE: " << route << std::endl;
+    // 飞行参数 (实时计算)
+    std::string route = flight->getOrigin() + " DCT " + flight->getDestination(); // Direct route
+    std::string cruisingAltitude = "FL390"; // 标准巡航高度
+    std::string cruisingSpeedStr = std::to_string((int)cruiseSpeed) + " km/h";
+    
     std::cout << "CRUISING ALTITUDE: " << cruisingAltitude << std::endl;
-    std::cout << "CRUISING SPEED: " << cruisingSpeed << " (" << std::fixed << std::setprecision(0) 
-              << aircraft->getCruiseSpeed() << " km/h)" << std::endl;
+    std::cout << "CRUISING SPEED: " << cruisingSpeedStr << std::endl;
     std::cout << "--------------------------------------------------------" << std::endl;
 
-    // 计算实际燃油需求
-    int passengerCount = 0; // TODO: 从预订系统获取实际乘客数
+    // 实时计算燃油需求
+    int passengerCount = 0; // 默认乘客数
     double actualFuelNeeded = 0.0;
     if (distance > 0) {
         actualFuelNeeded = FlightCalculator::calculateFuelRequired(distance, aircraft->getFuelCoefficient(), passengerCount);
@@ -84,33 +108,37 @@ void FlightPlan::display() const {
         std::cout << "  - ALTERNATE FUEL: " << 1200.0 << " KG" << std::endl;
         std::cout << "  - FINAL RESERVE: " << 800.0 << " KG" << std::endl;
         std::cout << "  - TOTAL FUEL ON BOARD: " << actualFuelNeeded + 2000.0 << " KG" << std::endl;
-    } else if (estimatedFuel > 0) {
-        std::cout << "  - TRIP FUEL: " << std::fixed << std::setprecision(1) << estimatedFuel << " KG" << std::endl;
-        std::cout << "  - CONTINGENCY (5%): " << estimatedFuel * 0.05 << " KG" << std::endl;
-        std::cout << "  - ALTERNATE FUEL: " << 1200.0 << " KG" << std::endl;
-        std::cout << "  - FINAL RESERVE: " << 800.0 << " KG" << std::endl;
-        std::cout << "  - TOTAL FUEL ON BOARD: " << estimatedFuel + 2000.0 << " KG" << std::endl;
     }
     std::cout << "--------------------------------------------------------" << std::endl;
 
     // 重量信息
     std::cout << "WEIGHT & BALANCE:" << std::endl;
     std::cout << "  - AIRCRAFT EMPTY WEIGHT: " << std::fixed << std::setprecision(0) << aircraft->getEmptyWeight() << " KG" << std::endl;
-    double fuelWeight = (actualFuelNeeded > 0) ? actualFuelNeeded : estimatedFuel;
+    double fuelWeight = actualFuelNeeded;
     double takeoffWeight = FlightCalculator::calculateTakeoffWeight(aircraft->getEmptyWeight(), fuelWeight, passengerCount, 0);
     std::cout << "  - FUEL WEIGHT: " << fuelWeight << " KG" << std::endl;
     std::cout << "  - PASSENGER/CARGO WEIGHT: " << passengerCount * 100 << " KG" << std::endl;
     std::cout << "  - ESTIMATED TAKEOFF WEIGHT: " << takeoffWeight << " KG" << std::endl;
     std::cout << "--------------------------------------------------------" << std::endl;
 
-    // 备降机场
+    // 实时查找备降机场
     std::cout << "ALTERNATE AIRPORTS:" << std::endl;
-    if (alternateAirports.empty()) {
-        std::cout << "  - NONE PLANNED" << std::endl;
-    } else {
-        for (const auto& airport : alternateAirports) {
-            std::cout << "  - " << airport << std::endl;
+    if (destAirport) {
+        Airport* alternateAirport = findNearestAlternateAirport(destAirport);
+        if (alternateAirport) {
+            double altDistance = FlightCalculator::calculateDistance(destAirport, alternateAirport);
+            std::cout << "  PRIMARY ALTERNATE: " << alternateAirport->getIATACode() 
+                      << " - " << alternateAirport->getName() << std::endl;
+            std::cout << "    City: " << alternateAirport->getCity() << ", " << alternateAirport->getCountry() << std::endl;
+            std::cout << "    Distance from destination: " << std::fixed << std::setprecision(1) << altDistance << " km" << std::endl;
+            std::cout << "    Elevation: " << alternateAirport->getElevation() << " ft" << std::endl;
+            std::cout << "    Primary Runway: " << alternateAirport->getPrimaryRunway() << std::endl;
+            std::cout << "    Tower Frequency: " << alternateAirport->getTowerFreq() << " MHz" << std::endl;
+        } else {
+            std::cout << "  - NONE AVAILABLE" << std::endl;
         }
+    } else {
+        std::cout << "  - DESTINATION AIRPORT NOT SET" << std::endl;
     }
     std::cout << "--------------------------------------------------------" << std::endl;
 
@@ -163,7 +191,7 @@ void FlightPlan::displayWithPassengerCount(int actualPassengerCount) const {
     // 航班基本信息
     std::cout << std::setw(20) << "FLIGHT" << std::setw(20) << "DATE" << std::setw(20) << "AIRCRAFT" << std::endl;
     std::cout << std::setw(20) << flight->getFlightNumber() 
-              << std::setw(20) << "2025-11-08" 
+              << std::setw(20) << flight->getFlightDate() 
               << std::setw(20) << aircraft->getType() << std::endl;
     std::cout << "--------------------------------------------------------" << std::endl;
 
@@ -180,8 +208,11 @@ void FlightPlan::displayWithPassengerCount(int actualPassengerCount) const {
     }
     std::cout << std::endl;
     
-    // 计算距离
+    // 实时计算距离
     double distance = 0;
+    double cruiseSpeed = aircraft->getCruiseSpeed();
+    if (cruiseSpeed == 0) cruiseSpeed = 850.0;
+    
     if (originAirport && destAirport) {
         distance = FlightCalculator::calculateDistance(originAirport, destAirport);
         std::cout << "  DISTANCE: " << std::fixed << std::setprecision(0) << distance << " KM" << std::endl;
@@ -190,27 +221,26 @@ void FlightPlan::displayWithPassengerCount(int actualPassengerCount) const {
     std::cout << "  DEPARTURE: " << flight->getDepartureTime() << std::endl;
     std::cout << "  ARRIVAL: " << flight->getArrivalTime() << std::endl;
     
-    // 计算飞行时间
-    if (distance > 0 && aircraft->getCruiseSpeed() > 0) {
-        double flightTime = FlightCalculator::calculateFlightTime(distance, aircraft->getCruiseSpeed());
+    // 实时计算飞行时间
+    if (distance > 0 && cruiseSpeed > 0) {
+        double flightTime = FlightCalculator::calculateFlightTime(distance, cruiseSpeed);
         int hours = (int)flightTime;
         int minutes = (int)((flightTime - hours) * 60);
         std::cout << "  ESTIMATED FLIGHT TIME: " << hours << "H " << minutes << "M" << std::endl;
     }
     std::cout << "--------------------------------------------------------" << std::endl;
 
-    // 巡航信息
+    // 巡航信息 (实时生成)
     std::cout << "CRUISE INFORMATION:" << std::endl;
-    std::cout << "  ALTITUDE: " << cruisingAltitude << std::endl;
-    std::cout << "  SPEED: " << cruisingSpeed << std::endl;
-    std::cout << "  ROUTE: " << route << std::endl;
+    std::cout << "  ALTITUDE: FL390" << std::endl;
+    std::cout << "  SPEED: " << std::fixed << std::setprecision(0) << cruiseSpeed << " km/h" << std::endl;
     std::cout << "--------------------------------------------------------" << std::endl;
 
-    // 重量和平衡 (使用实际乘客数量)
+    // 重量和平衡 (使用实际乘客数量,实时计算)
     std::cout << "WEIGHT & BALANCE:" << std::endl;
     std::cout << "  - AIRCRAFT EMPTY WEIGHT: " << aircraft->getEmptyWeight() << " KG" << std::endl;
     
-    // 计算燃油重量
+    // 实时计算燃油重量
     double fuelWeight = 0;
     if (distance > 0 && aircraft->getFuelCoefficient() > 0) {
         fuelWeight = FlightCalculator::calculateFuelRequired(distance, aircraft->getFuelCoefficient(), actualPassengerCount);
@@ -219,7 +249,7 @@ void FlightPlan::displayWithPassengerCount(int actualPassengerCount) const {
     // 计算乘客/货物重量 (平均每位乘客100公斤,包括行李)
     double passengerCargoWeight = actualPassengerCount * 100.0;
     
-    // 计算起飞重量
+    // 实时计算起飞重量
     double takeoffWeight = FlightCalculator::calculateTakeoffWeight(aircraft->getEmptyWeight(), fuelWeight, actualPassengerCount, 0);
     
     std::cout << "  - FUEL WEIGHT: " << std::fixed << std::setprecision(0) << fuelWeight << " KG" << std::endl;
@@ -227,14 +257,24 @@ void FlightPlan::displayWithPassengerCount(int actualPassengerCount) const {
     std::cout << "  - ESTIMATED TAKEOFF WEIGHT: " << takeoffWeight << " KG" << std::endl;
     std::cout << "--------------------------------------------------------" << std::endl;
 
-    // 备降机场
+    // 实时查找备降机场
     std::cout << "ALTERNATE AIRPORTS:" << std::endl;
-    if (alternateAirports.empty()) {
-        std::cout << "  - NONE PLANNED" << std::endl;
-    } else {
-        for (const auto& airport : alternateAirports) {
-            std::cout << "  - " << airport << std::endl;
+    if (destAirport) {
+        Airport* alternateAirport = findNearestAlternateAirport(destAirport);
+        if (alternateAirport) {
+            double altDistance = FlightCalculator::calculateDistance(destAirport, alternateAirport);
+            std::cout << "  PRIMARY ALTERNATE: " << alternateAirport->getIATACode() 
+                      << " - " << alternateAirport->getName() << std::endl;
+            std::cout << "    City: " << alternateAirport->getCity() << ", " << alternateAirport->getCountry() << std::endl;
+            std::cout << "    Distance from destination: " << std::fixed << std::setprecision(1) << altDistance << " km" << std::endl;
+            std::cout << "    Elevation: " << alternateAirport->getElevation() << " ft" << std::endl;
+            std::cout << "    Primary Runway: " << alternateAirport->getPrimaryRunway() << std::endl;
+            std::cout << "    Tower Frequency: " << alternateAirport->getTowerFreq() << " MHz" << std::endl;
+        } else {
+            std::cout << "  - NONE AVAILABLE" << std::endl;
         }
+    } else {
+        std::cout << "  - DESTINATION AIRPORT NOT SET" << std::endl;
     }
     std::cout << "--------------------------------------------------------" << std::endl;
 

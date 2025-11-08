@@ -49,6 +49,9 @@ public:
     void setCruiseSpeed(double speed) { cruiseSpeedKmh = speed; }
     double getCruiseSpeed() const { return cruiseSpeedKmh; }
 
+    void setMaxRange(double range) { maxRangeKm = range; }
+    double getMaxRange() const { return maxRangeKm; }
+
 private:
     std::string type; // 飞机型号
     std::vector<std::vector<Seat>> seats; // 座位图 (二维数组)
@@ -59,9 +62,10 @@ private:
     int seatsPerRow;
     
     // 飞机性能参数
-    double emptyWeightKg;           // 空重(公斤)
-    double fuelCoefficientKgPerKm;  // 燃油系数(公斤/公里)
-    double cruiseSpeedKmh;          // 巡航速度(公里/小时)
+    double emptyWeightKg;           // 飞机空重(kg)
+    double fuelCoefficientKgPerKm;  // 燃油系数(kg/km)
+    double cruiseSpeedKmh;          // 巡航速度(km/h)
+    double maxRangeKm;              // 最大航程(km)
 };
 
 #endif // AIRCRAFT_H
