@@ -2,11 +2,26 @@
 
 // 构造函数
 Reservation::Reservation(const std::string& reservationNumber, Passenger* passenger, Flight* flight, Seat* seat)
-    : reservationNumber(reservationNumber), passenger(passenger), flight(flight), seat(seat), status(ReservationStatus::PENDING) {}
+    : reservationNumber(reservationNumber), orderNumber(""), passenger(passenger), flight(flight), seat(seat), status(ReservationStatus::PENDING) {}
+
+// 带订单号的构造函数
+Reservation::Reservation(const std::string& reservationNumber, const std::string& orderNumber,
+                         Passenger* passenger, Flight* flight, Seat* seat)
+    : reservationNumber(reservationNumber), orderNumber(orderNumber), passenger(passenger), flight(flight), seat(seat), status(ReservationStatus::PENDING) {}
 
 // 获取预订号
 std::string Reservation::getReservationNumber() const {
     return reservationNumber;
+}
+
+// 获取订单号
+std::string Reservation::getOrderNumber() const {
+    return orderNumber;
+}
+
+// 设置订单号
+void Reservation::setOrderNumber(const std::string& orderNum) {
+    orderNumber = orderNum;
 }
 
 // 获取乘客信息

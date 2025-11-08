@@ -13,8 +13,18 @@ public:
     // 构造函数
     Reservation(const std::string& reservationNumber, Passenger* passenger, Flight* flight, Seat* seat);
 
+    // 带订单号的构造函数
+    Reservation(const std::string& reservationNumber, const std::string& orderNumber, 
+                Passenger* passenger, Flight* flight, Seat* seat);
+
     // 获取预订号
     std::string getReservationNumber() const;
+
+    // 获取订单号
+    std::string getOrderNumber() const;
+
+    // 设置订单号
+    void setOrderNumber(const std::string& orderNum);
 
     // 获取乘客信息
     Passenger* getPassenger() const;
@@ -39,6 +49,7 @@ public:
 
 private:
     std::string reservationNumber; // 预订号
+    std::string orderNumber;       // 订单号
     Passenger* passenger;          // 乘客
     Flight* flight;                // 航班
     Seat* seat;                    // 座位

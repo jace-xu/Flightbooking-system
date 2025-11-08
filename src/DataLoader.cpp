@@ -52,6 +52,60 @@ int DataLoader::findAircraftIndex(const std::string& aircraftType, const std::ve
     return -1;
 }
 
+// 从CSV文件加载机场数据
+bool DataLoader::loadAirports(const std::string& filename, std::vector<Airport*>& airports) {
+    std::ifstream file(filename);
+    if (!file.is_open()) {
+        std::cerr << "Failed to open file: " << filename << std::endl;
+        return false;
+    }
+    
+    std::string line;
+    // 跳过标题行
+    std::getline(file, line);
+    
+    int count = 0;
+    while (std::getline(file, line)) {
+        if (line.empty()) continue;
+        
+        std::vector<std::string> fields = parseCSVLine(line);
+        
+        // CSV格式: iataCode,icaoCode,name,city,country,latitudeDeg,latitudeMin,latitudeDir,
+        //          longitudeDeg,longitudeMin,longitudeDir,elevationFt,primaryRunway,secondaryRunway,
+        //          towerFreq,groundFreq,atisFreq,utcOffset
+        if (fields.size() >= 18) {
+            std::string iataCode = trim(fields[0]);
+            std::string icaoCode = trim(fields[1]);
+            std::string name = trim(fields[2]);
+            std::string city = trim(fields[3]);
+            std::string country = trim(fields[4]);
+            double latDeg = std::stod(fields[5]);
+            double latMin = std::stod(fields[6]);
+            char latDir = fields[7][0];
+            double lonDeg = std::stod(fields[8]);
+            double lonMin = std::stod(fields[9]);
+            char lonDir = fields[10][0];
+            int elevationFt = std::stoi(fields[11]);
+            std::string primaryRunway = trim(fields[12]);
+            std::string secondaryRunway = trim(fields[13]);
+            std::string towerFreq = trim(fields[14]);
+            std::string groundFreq = trim(fields[15]);
+            std::string atisFreq = trim(fields[16]);
+            double utcOffset = std::stod(fields[17]);
+            
+            airports.push_back(new Airport(iataCode, icaoCode, name, city, country,
+                                          latDeg, latMin, latDir, lonDeg, lonMin, lonDir,
+                                          elevationFt, primaryRunway, secondaryRunway,
+                                          towerFreq, groundFreq, atisFreq, utcOffset));
+            count++;
+        }
+    }
+    
+    file.close();
+    std::cout << "Successfully loaded " << count << " airports" << std::endl;
+    return true;
+}
+
 // 从CSV文件加载飞机数据
 bool DataLoader::loadAircrafts(const std::string& filename, std::vector<Aircraft*>& aircrafts) {
     std::ifstream file(filename);
@@ -92,7 +146,8 @@ bool DataLoader::loadAircrafts(const std::string& filename, std::vector<Aircraft
 
 // 从CSV文件加载航班数据
 bool DataLoader::loadFlights(const std::string& filename, std::vector<Flight*>& flights, 
-                             const std::vector<Aircraft*>& aircrafts, const std::vector<Crew*>& crewMembers) {
+                             const std::vector<Aircraft*>& aircrafts, const std::vector<Crew*>& crewMembers,
+                             const std::vector<Airport*>& airports) {
     std::ifstream file(filename);
     if (!file.is_open()) {
         std::cerr << "Failed to open file: " << filename << std::endl;
@@ -105,6 +160,12 @@ bool DataLoader::loadFlights(const std::string& filename, std::vector<Flight*>& 
         crewMap[crew->getId()] = crew;
     }
     
+    // 创建机场IATA代码到指针的映射
+    std::map<std::string, Airport*> airportMap;
+    for (auto* airport : airports) {
+        airportMap[airport->getIATACode()] = airport;
+    }
+    
     std::string line;
     // 跳过标题行
     std::getline(file, line);
@@ -115,7 +176,7 @@ bool DataLoader::loadFlights(const std::string& filename, std::vector<Flight*>& 
         
         std::vector<std::string> fields = parseCSVLine(line);
         
-        // CSV格式: flightNumber,origin,destination,departureTime,arrivalTime,aircraftType,route,cruisingAltitude,cruisingSpeed,estimatedFuel,alternateAirports,crewIds
+        // 新的CSV格式: flightNumber,origin,destination,departureTime,arrivalTime,aircraftType,crewIds
         if (fields.size() >= 6) {
             std::string flightNumber = fields[0];
             std::string origin = fields[1];
@@ -130,27 +191,48 @@ bool DataLoader::loadFlights(const std::string& filename, std::vector<Flight*>& 
                 Flight* flight = new Flight(flightNumber, origin, destination, 
                                            departureTime, arrivalTime, aircrafts[aircraftIndex]);
                 
-                // 设置飞行计划信息(如果有)
-                if (fields.size() >= 11) {
-                    flight->setRoute(fields[6]);
-                    flight->setCruisingAltitude(fields[7]);
-                    flight->setCruisingSpeed(fields[8]);
-                    flight->setEstimatedFuel(std::stod(fields[9]));
+                // 关联机场
+                auto originIt = airportMap.find(origin);
+                auto destIt = airportMap.find(destination);
+                if (originIt != airportMap.end()) {
+                    flight->setOriginAirport(originIt->second);
+                }
+                if (destIt != airportMap.end()) {
+                    flight->setDestinationAirport(destIt->second);
+                }
+                
+                // 自动生成基本的飞行计划信息
+                if (originIt != airportMap.end() && destIt != airportMap.end()) {
+                    // 生成简单的航路
+                    std::string route = origin + " DCT " + destination;
+                    flight->setRoute(route);
                     
-                    // 解析备降机场(逗号分隔)
+                    // 根据距离设置巡航高度
+                    // 使用FlightCalculator计算距离需要include头文件,这里暂用默认值
+                    flight->setCruisingAltitude("FL370");
+                    
+                    // 设置巡航速度(马赫数)
+                    flight->setCruisingSpeed("M0.84");
+                    
+                    // 设置备降机场为附近大型机场
                     std::vector<std::string> alternates;
-                    std::stringstream ss(fields[10]);
-                    std::string airport;
-                    while (std::getline(ss, airport, ',')) {
-                        alternates.push_back(trim(airport));
+                    if (destination == "PEK") {
+                        alternates.push_back("PVG");
+                        alternates.push_back("TSN");
+                    } else if (destination == "LAX") {
+                        alternates.push_back("SFO");
+                        alternates.push_back("ONT");
+                    } else if (destination == "JFK") {
+                        alternates.push_back("EWR");
+                        alternates.push_back("BOS");
                     }
                     flight->setAlternateAirports(alternates);
                 }
                 
                 // 加载机组成员(如果有)
-                if (fields.size() >= 12 && !fields[11].empty()) {
+                if (fields.size() >= 7 && !fields[6].empty()) {
                     std::vector<Crew*> assignedCrew;
-                    std::stringstream ss(fields[11]);
+                    std::stringstream ss(fields[6]);
                     std::string crewId;
                     while (std::getline(ss, crewId, ',')) {
                         crewId = trim(crewId);

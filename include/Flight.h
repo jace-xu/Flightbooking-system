@@ -6,6 +6,7 @@
 #include "Aircraft.h"
 #include "Passenger.h"
 #include "Crew.h"
+#include "Airport.h"
 
 // 航班类
 class Flight {
@@ -16,11 +17,19 @@ public:
     // 获取航班号
     std::string getFlightNumber() const;
 
-    // 获取出发地
+    // 获取出发地IATA代码
     std::string getOrigin() const;
 
-    // 获取目的地
+    // 获取目的地IATA代码
     std::string getDestination() const;
+    
+    // 设置/获取出发机场
+    void setOriginAirport(Airport* airport) { originAirport = airport; }
+    Airport* getOriginAirport() const { return originAirport; }
+    
+    // 设置/获取目的地机场
+    void setDestinationAirport(Airport* airport) { destinationAirport = airport; }
+    Airport* getDestinationAirport() const { return destinationAirport; }
 
     // 获取出发时间
     std::string getDepartureTime() const;
@@ -56,11 +65,13 @@ public:
 
 private:
     std::string flightNumber;   // 航班号
-    std::string origin;         // 出发地
-    std::string destination;    // 目的地
+    std::string origin;         // 出发地IATA代码
+    std::string destination;    // 目的地IATA代码
     std::string departureTime;  // 出发时间
     std::string arrivalTime;    // 到达时间
     Aircraft* aircraft;         // 执飞飞机
+    Airport* originAirport;     // 出发机场
+    Airport* destinationAirport; // 目的地机场
     std::vector<Crew*> assignedCrew; // 分配的机组成员
     
     // 飞行计划信息
