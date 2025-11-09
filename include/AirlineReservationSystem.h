@@ -166,6 +166,13 @@ private:
     void saveCrewData();
     void savePassengersData();
     void saveReservationsData();
+    
+    // 输入验证辅助函数
+    int getValidIntInput(const std::string& prompt, int min, int max);
+    char getValidCharInput(const std::string& prompt);
+    std::string getValidStringInput(const std::string& prompt);
+    bool getValidYesNoInput(const std::string& prompt);
+    void clearInputBuffer();
 };
 
 #endif // RESERVATION_SYSTEM_H

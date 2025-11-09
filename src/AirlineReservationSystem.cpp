@@ -12,6 +12,7 @@
 #include <sstream>
 #include <iomanip>
 #include <ctime>
+#include <limits>
 
 // 构造函数
 AirlineReservationSystem::AirlineReservationSystem() : passengerTree(nullptr), currentPassenger(nullptr) {
@@ -28,6 +29,84 @@ AirlineReservationSystem::~AirlineReservationSystem() {
     // 释放乘客树
     // (这里需要一个辅助函数来递归删除树节点)
 }
+
+// ==================== 输入验证辅助函数 ====================
+
+// 清除输入缓冲区
+void AirlineReservationSystem::clearInputBuffer() {
+    std::cin.clear();
+    std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+}
+
+// 获取有效的整数输入（带范围验证）
+int AirlineReservationSystem::getValidIntInput(const std::string& prompt, int min, int max) {
+    int value;
+    while (true) {
+        std::cout << prompt;
+        if (std::cin >> value) {
+            if (value >= min && value <= max) {
+                clearInputBuffer(); // 清除换行符
+                return value;
+            } else {
+                std::cout << "Invalid input! Please enter a number between " << min << " and " << max << "." << std::endl;
+            }
+        } else {
+            std::cout << "Invalid input! Please enter a valid number." << std::endl;
+            clearInputBuffer();
+        }
+    }
+}
+
+// 获取有效的字符输入
+char AirlineReservationSystem::getValidCharInput(const std::string& prompt) {
+    char value;
+    while (true) {
+        std::cout << prompt;
+        if (std::cin >> value) {
+            clearInputBuffer(); // 清除换行符
+            return value;
+        } else {
+            std::cout << "Invalid input! Please try again." << std::endl;
+            clearInputBuffer();
+        }
+    }
+}
+
+// 获取有效的字符串输入（非空）
+std::string AirlineReservationSystem::getValidStringInput(const std::string& prompt) {
+    std::string value;
+    while (true) {
+        std::cout << prompt;
+        std::getline(std::cin, value);
+        if (!value.empty()) {
+            return value;
+        } else {
+            std::cout << "Invalid input! Input cannot be empty." << std::endl;
+        }
+    }
+}
+
+// 获取有效的是/否输入
+bool AirlineReservationSystem::getValidYesNoInput(const std::string& prompt) {
+    char response;
+    while (true) {
+        std::cout << prompt;
+        if (std::cin >> response) {
+            clearInputBuffer(); // 清除换行符
+            response = toupper(response);
+            if (response == 'Y' || response == 'N') {
+                return response == 'Y';
+            } else {
+                std::cout << "Invalid input! Please enter Y or N." << std::endl;
+            }
+        } else {
+            std::cout << "Invalid input! Please try again." << std::endl;
+            clearInputBuffer();
+        }
+    }
+}
+
+// ==================== 初始化数据 ====================
 
 // 初始化数据
 void AirlineReservationSystem::initializeData() {
@@ -189,7 +268,7 @@ void AirlineReservationSystem::run() {
     int choice;
     do {
         showMainMenu();
-        std::cin >> choice;
+        choice = getValidIntInput("Enter your choice: ", 0, 2);
         switch (choice) {
             case 1:
                 if (passengerLogin()) {
@@ -204,8 +283,6 @@ void AirlineReservationSystem::run() {
             case 0:
                 std::cout << "Thank you for using the airline reservation system. Goodbye!" << std::endl;
                 break;
-            default:
-                std::cout << "Invalid choice. Please try again." << std::endl;
         }
     } while (choice != 0);
 }
@@ -216,7 +293,6 @@ void AirlineReservationSystem::showMainMenu() {
     std::cout << "1. Passenger System" << std::endl;
     std::cout << "2. Administrator System" << std::endl;
     std::cout << "0. Exit" << std::endl;
-    std::cout << "Enter your choice: ";
 }
 
 // 乘客菜单
@@ -232,8 +308,7 @@ void AirlineReservationSystem::showPassengerMenu() {
         std::cout << "6. Search for Flights" << std::endl;
         std::cout << "7. My Profile" << std::endl;
         std::cout << "0. Back to Main Menu" << std::endl;
-        std::cout << "Enter your choice: ";
-        std::cin >> choice;
+        choice = getValidIntInput("Enter your choice: ", 0, 7);
         switch (choice) {
             case 1: bookTicket(); break;
             case 2: payForTicket(); break;
@@ -243,7 +318,6 @@ void AirlineReservationSystem::showPassengerMenu() {
             case 6: searchFlights(); break;
             case 7: viewPassengerProfile(); break;
             case 0: break;
-            default: std::cout << "Invalid choice. Please try again." << std::endl;
         }
     } while (choice != 0);
 }
@@ -263,8 +337,7 @@ void AirlineReservationSystem::showAdminMenu() {
         std::cout << "8. Schedule New Flight (Auto)" << std::endl;
         std::cout << "9. View Waitlist" << std::endl;
         std::cout << "0. Back to Main Menu" << std::endl;
-        std::cout << "Enter your choice: ";
-        std::cin >> choice;
+        choice = getValidIntInput("Enter your choice: ", 0, 9);
         switch (choice) {
             case 1: manageAircrafts(); break;
             case 2: manageFlights(); break;
@@ -276,7 +349,6 @@ void AirlineReservationSystem::showAdminMenu() {
             case 8: scheduleNewFlight(); break;
             case 9: viewWaitlist(); break;
             case 0: break;
-            default: std::cout << "Invalid choice. Please try again." << std::endl;
         }
     } while (choice != 0);
 }
@@ -286,16 +358,12 @@ bool AirlineReservationSystem::passengerLogin() {
     std::cout << "\n========== Passenger Login / Registration ==========" << std::endl;
     std::cout << "1. Login with existing passport number" << std::endl;
     std::cout << "2. Register as new passenger" << std::endl;
-    std::cout << "Enter your choice: ";
     
-    int choice;
-    std::cin >> choice;
+    int choice = getValidIntInput("Enter your choice: ", 1, 2);
     
     if (choice == 1) {
         // 现有乘客登录
-        std::string passportNumber;
-        std::cout << "\nEnter your passport number: ";
-        std::cin >> passportNumber;
+        std::string passportNumber = getValidStringInput("\nEnter your passport number: ");
         
         currentPassenger = findPassenger(passportNumber);
         if (currentPassenger == nullptr) {
@@ -305,17 +373,13 @@ bool AirlineReservationSystem::passengerLogin() {
             std::cout << "Welcome back, " << currentPassenger->getName() << "!" << std::endl;
             return true;
         }
-    } else if (choice == 2) {
+    } else {
         // 新乘客注册
         std::string name, passportNumber;
         
         std::cout << "\n=== New Passenger Registration ===" << std::endl;
-        std::cout << "Enter your name: ";
-        std::cin.ignore(); // 清除输入缓冲区
-        std::getline(std::cin, name);
-        
-        std::cout << "Enter your passport number: ";
-        std::cin >> passportNumber;
+        name = getValidStringInput("Enter your name: ");
+        passportNumber = getValidStringInput("Enter your passport number: ");
         
         // 检查护照号是否已存在
         if (findPassenger(passportNumber) != nullptr) {
@@ -333,19 +397,13 @@ bool AirlineReservationSystem::passengerLogin() {
         // 保存乘客数据到CSV
         savePassengersData();
         return true;
-    } else {
-        std::cout << "Invalid choice." << std::endl;
-        return false;
     }
 }
 
 // 管理员登录
 bool AirlineReservationSystem::adminLogin() {
-    std::string username, password;
-    std::cout << "Enter administrator username: ";
-    std::cin >> username;
-    std::cout << "Enter administrator password: ";
-    std::cin >> password;
+    std::string username = getValidStringInput("Enter administrator username: ");
+    std::string password = getValidStringInput("Enter administrator password: ");
     // 简化处理，硬编码管理员账号密码
     if (username == "admin" && password == "admin123") {
         std::cout << "Administrator login successful." << std::endl;
@@ -366,12 +424,9 @@ void AirlineReservationSystem::bookTicket() {
 
     std::string origin, destination, travelDate;
     std::cout << "\n========== Book Flight ==========\n";
-    std::cout << "Enter origin airport code (e.g., PEK): ";
-    std::cin >> origin;
-    std::cout << "Enter destination airport code (e.g., LAX): ";
-    std::cin >> destination;
-    std::cout << "Enter travel date (YYYY-MM-DD): ";
-    std::cin >> travelDate;
+    origin = getValidStringInput("Enter origin airport code (e.g., PEK): ");
+    destination = getValidStringInput("Enter destination airport code (e.g., LAX): ");
+    travelDate = getValidStringInput("Enter travel date (YYYY-MM-DD): ");
 
     // 查找直飞航班
     std::vector<Flight*> directFlights;
@@ -397,14 +452,12 @@ void AirlineReservationSystem::bookTicket() {
         }
 
         // 选择航班
-        int flightChoice;
-        std::cout << "\nSelect flight number (1-" << directFlights.size() << ", 0 to search connecting flights): ";
-        std::cin >> flightChoice;
+        int flightChoice = getValidIntInput("\nSelect flight number (1-" + std::to_string(directFlights.size()) + ", 0 to search connecting flights): ", 0, directFlights.size());
 
         if (flightChoice == 0) {
             // 用户选择查看转机航班
             std::cout << "\nSearching for connecting flights...\n";
-        } else if (flightChoice >= 1 && flightChoice <= static_cast<int>(directFlights.size())) {
+        } else {
             Flight* selectedFlight = directFlights[flightChoice - 1];
 
             // 选择仓位等级
@@ -413,10 +466,8 @@ void AirlineReservationSystem::bookTicket() {
             std::cout << "2. Business Class" << std::endl;
             std::cout << "3. Premium Economy" << std::endl;
             std::cout << "4. Economy Class" << std::endl;
-            std::cout << "Enter your choice (1-4): ";
             
-            int cabinChoice;
-            std::cin >> cabinChoice;
+            int cabinChoice = getValidIntInput("Enter your choice (1-4): ", 1, 4);
             
             SeatType selectedSeatType;
             switch (cabinChoice) {
@@ -438,10 +489,8 @@ void AirlineReservationSystem::bookTicket() {
                 std::cout << "1. Join the waitlist (priority based on loyalty status)" << std::endl;
                 std::cout << "2. Select a different cabin class" << std::endl;
                 std::cout << "3. Cancel" << std::endl;
-                std::cout << "Enter your choice (1-3): ";
                 
-                int waitlistChoice;
-                std::cin >> waitlistChoice;
+                int waitlistChoice = getValidIntInput("Enter your choice (1-3): ", 1, 3);
                 
                 if (waitlistChoice == 1) {
                     // 加入候补队列
@@ -496,9 +545,6 @@ void AirlineReservationSystem::bookTicket() {
             // 保存订单数据
             orderManager.saveToCSV("data/orders.csv");
             return;
-        } else {
-            std::cout << "Invalid choice." << std::endl;
-            return;
         }
     } else {
         std::cout << "\nNo direct flights found between " << origin << " and " << destination 
@@ -521,11 +567,10 @@ void AirlineReservationSystem::bookTicket() {
     }
 
     // 让用户选择路线
-    int routeChoice;
-    std::cout << "\nSelect route number (1-" << std::min(connectingRoutes.size(), (size_t)5) << ", 0 to cancel): ";
-    std::cin >> routeChoice;
+    int routeChoice = getValidIntInput("\nSelect route number (1-" + std::to_string(std::min(connectingRoutes.size(), (size_t)5)) + ", 0 to cancel): ", 
+                                       0, std::min(connectingRoutes.size(), (size_t)5));
 
-    if (routeChoice < 1 || routeChoice > static_cast<int>(std::min(connectingRoutes.size(), (size_t)5))) {
+    if (routeChoice == 0) {
         std::cout << "Booking cancelled." << std::endl;
         return;
     }
@@ -538,10 +583,8 @@ void AirlineReservationSystem::bookTicket() {
     std::cout << "2. Business Class" << std::endl;
     std::cout << "3. Premium Economy" << std::endl;
     std::cout << "4. Economy Class" << std::endl;
-    std::cout << "Enter your choice (1-4): ";
     
-    int cabinChoice;
-    std::cin >> cabinChoice;
+    int cabinChoice = getValidIntInput("Enter your choice (1-4): ", 1, 4);
     
     SeatType selectedSeatType;
     switch (cabinChoice) {
@@ -600,22 +643,14 @@ void AirlineReservationSystem::payForTicket() {
     }
 
     // 选择订单
-    int choice;
-    std::cout << "\nSelect order to pay (1-" << unpaidOrders.size() << "): ";
-    std::cin >> choice;
-
-    if (choice < 1 || choice > static_cast<int>(unpaidOrders.size())) {
-        std::cout << "Invalid choice." << std::endl;
-        return;
-    }
+    int choice = getValidIntInput("\nSelect order to pay (1-" + std::to_string(unpaidOrders.size()) + "): ", 1, unpaidOrders.size());
 
     Order* selectedOrder = unpaidOrders[choice - 1];
 
     // 输入信用卡信息
     std::string creditCard;
     std::cout << "\n========== Payment Information ==========\n";
-    std::cout << "Enter credit card number (16 digits): ";
-    std::cin >> creditCard;
+    creditCard = getValidStringInput("Enter credit card number (16 digits): ");
 
     if (creditCard.length() < 4) {
         std::cout << "Invalid credit card number." << std::endl;
@@ -701,14 +736,7 @@ void AirlineReservationSystem::checkIn() {
     }
 
     // 选择订单
-    int choice;
-    std::cout << "\nSelect order for check-in (1-" << readyForCheckIn.size() << "): ";
-    std::cin >> choice;
-
-    if (choice < 1 || choice > static_cast<int>(readyForCheckIn.size())) {
-        std::cout << "Invalid choice." << std::endl;
-        return;
-    }
+    int choice = getValidIntInput("\nSelect order for check-in (1-" + std::to_string(readyForCheckIn.size()) + "): ", 1, readyForCheckIn.size());
 
     Order* selectedOrder = readyForCheckIn[choice - 1];
     
@@ -749,12 +777,9 @@ void AirlineReservationSystem::checkIn() {
             flight->getAircraft()->displaySeatMap();
             
             // 选择座位
-            int row;
-            char col;
-            std::cout << "\nEnter seat row number: ";
-            std::cin >> row;
-            std::cout << "Enter seat column (A-J): ";
-            std::cin >> col;
+            int row = getValidIntInput("\nEnter seat row number: ", 1, 100);
+            char col = getValidCharInput("Enter seat column (A-J): ");
+            col = toupper(col);
             
             Seat* seat = flight->getAircraft()->getSeat(row, col);
             if (!seat) {
@@ -829,12 +854,9 @@ void AirlineReservationSystem::checkIn() {
         flight->getAircraft()->displaySeatMap();
         
         // 选择座位
-        int row;
-        char col;
-        std::cout << "\nEnter seat row number: ";
-        std::cin >> row;
-        std::cout << "Enter seat column (A-J): ";
-        std::cin >> col;
+        int row = getValidIntInput("\nEnter seat row number: ", 1, 100);
+        char col = getValidCharInput("Enter seat column (A-J): ");
+        col = toupper(col);
         
         Seat* seat = flight->getAircraft()->getSeat(row, col);
         if (!seat) {
@@ -934,25 +956,17 @@ void AirlineReservationSystem::cancelReservation() {
     }
 
     // 选择要取消的订单
-    int choice;
-    std::cout << "\nSelect order to cancel (1-" << cancellableOrders.size() << ", 0 to go back): ";
-    std::cin >> choice;
+    int choice = getValidIntInput("\nSelect order to cancel (1-" + std::to_string(cancellableOrders.size()) + ", 0 to go back): ", 
+                                   0, cancellableOrders.size());
 
     if (choice == 0) return;
-
-    if (choice < 1 || choice > static_cast<int>(cancellableOrders.size())) {
-        std::cout << "Invalid choice." << std::endl;
-        return;
-    }
 
     Order* selectedOrder = cancellableOrders[choice - 1];
 
     // 确认取消
-    char confirm;
-    std::cout << "Are you sure you want to cancel order " << selectedOrder->getOrderNumber() << "? (Y/N): ";
-    std::cin >> confirm;
+    bool confirm = getValidYesNoInput("Are you sure you want to cancel order " + selectedOrder->getOrderNumber() + "? (Y/N): ");
 
-    if (confirm == 'Y' || confirm == 'y') {
+    if (confirm) {
         // 获取航班和舱位信息，用于处理候补
         std::string flightNumber = selectedOrder->getFlightNumber();
         std::string flightDate = selectedOrder->getFlightDate();
@@ -1254,13 +1268,11 @@ void AirlineReservationSystem::viewPassengerProfile() {
 
 // 管理飞机型号
 void AirlineReservationSystem::manageAircrafts() {
-    int choice;
     std::cout << "\n--- Aircraft Model Management ---" << std::endl;
     std::cout << "1. Add new aircraft model" << std::endl;
     std::cout << "2. View all aircraft models" << std::endl;
     std::cout << "0. Back to Admin Menu" << std::endl;
-    std::cout << "Enter your choice: ";
-    std::cin >> choice;
+    int choice = getValidIntInput("Enter your choice: ", 0, 2);
 
     switch (choice) {
         case 1: addAircraftModel(); break;
@@ -1271,26 +1283,17 @@ void AirlineReservationSystem::manageAircrafts() {
             }
             break;
         case 0: break;
-        default: std::cout << "Invalid choice." << std::endl;
     }
 }
 
 // 添加飞机型号
 void AirlineReservationSystem::addAircraftModel() {
-    std::string type;
-    int fc, bc, pe, ec, spr;
-    std::cout << "Enter new aircraft type name: ";
-    std::cin >> type;
-    std::cout << "Enter number of First Class rows: ";
-    std::cin >> fc;
-    std::cout << "Enter number of Business Class rows: ";
-    std::cin >> bc;
-    std::cout << "Enter number of Premium Economy rows: ";
-    std::cin >> pe;
-    std::cout << "Enter number of Economy Class rows: ";
-    std::cin >> ec;
-    std::cout << "Enter number of seats per row: ";
-    std::cin >> spr;
+    std::string type = getValidStringInput("Enter new aircraft type name: ");
+    int fc = getValidIntInput("Enter number of First Class rows: ", 0, 50);
+    int bc = getValidIntInput("Enter number of Business Class rows: ", 0, 100);
+    int pe = getValidIntInput("Enter number of Premium Economy rows: ", 0, 100);
+    int ec = getValidIntInput("Enter number of Economy Class rows: ", 0, 200);
+    int spr = getValidIntInput("Enter number of seats per row: ", 3, 12);
 
     aircrafts.push_back(new Aircraft(type, fc, bc, pe, ec, spr));
     std::cout << "Aircraft model " << type << " added successfully." << std::endl;
@@ -1302,21 +1305,18 @@ void AirlineReservationSystem::addAircraftModel() {
 
 // 管理航班
 void AirlineReservationSystem::manageFlights() {
-    int choice;
     std::cout << "\n--- Flight Management ---" << std::endl;
     std::cout << "1. Add new flight" << std::endl;
     std::cout << "2. Remove flight" << std::endl;
     std::cout << "3. View all flights" << std::endl;
     std::cout << "0. Back to Admin Menu" << std::endl;
-    std::cout << "Enter your choice: ";
-    std::cin >> choice;
+    int choice = getValidIntInput("Enter your choice: ", 0, 3);
 
     switch (choice) {
         case 1: addFlight(); break;
         case 2: removeFlight(); break;
         case 3: searchFlights(); break;
         case 0: break;
-        default: std::cout << "Invalid choice." << std::endl;
     }
 }
 
@@ -1324,8 +1324,7 @@ void AirlineReservationSystem::manageFlights() {
 void AirlineReservationSystem::addFlight() {
     std::string flightNumber, originCode, destCode, departureTime, arrivalTime, flightDate;
     
-    std::cout << "Enter new flight number: ";
-    std::cin >> flightNumber;
+    flightNumber = getValidStringInput("Enter new flight number: ");
     
     // 检查航班号是否已存在
     if (findFlight(flightNumber)) {
@@ -1333,16 +1332,11 @@ void AirlineReservationSystem::addFlight() {
         return;
     }
     
-    std::cout << "Enter origin airport code: ";
-    std::cin >> originCode;
-    std::cout << "Enter destination airport code: ";
-    std::cin >> destCode;
-    std::cout << "Enter departure time (HH:MM): ";
-    std::cin >> departureTime;
-    std::cout << "Enter arrival time (HH:MM or HH:MM+1): ";
-    std::cin >> arrivalTime;
-    std::cout << "Enter flight date (YYYY-MM-DD): ";
-    std::cin >> flightDate;
+    originCode = getValidStringInput("Enter origin airport code: ");
+    destCode = getValidStringInput("Enter destination airport code: ");
+    departureTime = getValidStringInput("Enter departure time (HH:MM): ");
+    arrivalTime = getValidStringInput("Enter arrival time (HH:MM or HH:MM+1): ");
+    flightDate = getValidStringInput("Enter flight date (YYYY-MM-DD): ");
 
     // 查找机场
     Airport* originAirport = nullptr;
@@ -1396,9 +1390,7 @@ void AirlineReservationSystem::addFlight() {
 
 // 删除航班
 void AirlineReservationSystem::removeFlight() {
-    std::string flightNumber;
-    std::cout << "Enter flight number to remove: ";
-    std::cin >> flightNumber;
+    std::string flightNumber = getValidStringInput("Enter flight number to remove: ");
 
     // 从主列表删除
     auto it = std::remove_if(flights.begin(), flights.end(), [&](Flight* flight) {
@@ -1432,14 +1424,12 @@ void AirlineReservationSystem::manageCrew() {
         std::cout << "2. View all crew members" << std::endl;
         std::cout << "3. Assign crew to a flight" << std::endl;
         std::cout << "0. Back to Admin Menu" << std::endl;
-        std::cout << "Enter your choice: ";
-        std::cin >> choice;
+        choice = getValidIntInput("Enter your choice: ", 0, 3);
         switch (choice) {
             case 1: addCrewMember(); break;
             case 2: viewCrewMembers(); break;
             case 3: assignCrewToFlight(); break;
             case 0: break;
-            default: std::cout << "Invalid choice. Please try again." << std::endl;
         }
     } while (choice != 0);
 }
@@ -1451,10 +1441,9 @@ void AirlineReservationSystem::viewPassengerList() {
 }
 
 // 查看航班状态
+// 查看航班状态
 void AirlineReservationSystem::viewFlightStatus() {
-    std::string flightNumber;
-    std::cout << "Enter flight number: ";
-    std::cin >> flightNumber;
+    std::string flightNumber = getValidStringInput("Enter flight number: ");
 
     Flight* flight = findFlight(flightNumber);
     if (!flight) {
@@ -1525,10 +1514,9 @@ void AirlineReservationSystem::viewFlightStatus() {
 }
 
 // 生成航线飞行简报
+// 生成航班简报
 void AirlineReservationSystem::generateFlightBriefing() {
-    std::string flightNumber;
-    std::cout << "Enter flight number for briefing: ";
-    std::cin >> flightNumber;
+    std::string flightNumber = getValidStringInput("Enter flight number for briefing: ");
 
     Flight* flight = findFlight(flightNumber);
     if (!flight) {
@@ -1588,10 +1576,9 @@ void AirlineReservationSystem::generateFlightBriefing() {
 }
 
 // 生成飞行计划
+// 生成飞行计划
 void AirlineReservationSystem::generateFlightPlan() {
-    std::string flightNumber;
-    std::cout << "Enter flight number for flight plan: ";
-    std::cin >> flightNumber;
+    std::string flightNumber = getValidStringInput("Enter flight number for flight plan: ");
 
     Flight* flight = findFlight(flightNumber);
     if (!flight) {
@@ -1684,26 +1671,17 @@ void AirlineReservationSystem::displayPassengers(PassengerNode* node) {
 
 // 添加机组成员
 void AirlineReservationSystem::addCrewMember() {
-    std::string id, name;
-    int roleChoice;
-    std::cout << "Enter crew ID: ";
-    std::cin >> id;
-    std::cout << "Enter crew name: ";
-    std::cin >> name;
-    std::cout << "Select role (1: Pilot, 2: Cabin Crew): ";
-    std::cin >> roleChoice;
+    std::string id = getValidStringInput("Enter crew ID: ");
+    std::string name = getValidStringInput("Enter crew name: ");
+    int roleChoice = getValidIntInput("Select role (1: Pilot, 2: Cabin Crew): ", 1, 2);
     CrewRole role = (roleChoice == 1) ? CrewRole::PILOT : CrewRole::CABIN_CREW;
 
     Crew* newCrew = new Crew(id, name, role);
 
     if (role == CrewRole::PILOT) {
-        int numQualifications;
-        std::cout << "Enter number of aircraft qualifications: ";
-        std::cin >> numQualifications;
+        int numQualifications = getValidIntInput("Enter number of aircraft qualifications: ", 0, 20);
         for (int i = 0; i < numQualifications; ++i) {
-            std::string acType;
-            std::cout << "Enter qualified aircraft type " << i + 1 << ": ";
-            std::cin >> acType;
+            std::string acType = getValidStringInput("Enter qualified aircraft type " + std::to_string(i + 1) + ": ");
             newCrew->addQualification(acType);
         }
     }
@@ -1736,9 +1714,7 @@ void AirlineReservationSystem::viewCrewMembers() {
 
 // 分配机组到航班
 void AirlineReservationSystem::assignCrewToFlight() {
-    std::string flightNumber;
-    std::cout << "Enter flight number to assign crew: ";
-    std::cin >> flightNumber;
+    std::string flightNumber = getValidStringInput("Enter flight number to assign crew: ");
 
     Flight* flight = findFlight(flightNumber);
     if (!flight) {
@@ -2102,14 +2078,14 @@ Airport* AirlineReservationSystem::findNearestAlternateAirport(Airport* destinat
 
 // ==================== 自动安排新航班 ====================
 // 管理员功能: 输入时间地点信息,自动安排机型、机组、生成飞行计划
+// 自动调度新航班
 void AirlineReservationSystem::scheduleNewFlight() {
     std::cout << "\n========== Schedule New Flight ==========" << std::endl;
     
     std::string flightNumber, originCode, destCode, departureTime, arrivalTime, flightDate;
     
     // 输入航班基本信息
-    std::cout << "Enter flight number (e.g., CA123): ";
-    std::cin >> flightNumber;
+    flightNumber = getValidStringInput("Enter flight number (e.g., CA123): ");
     
     // 检查航班号是否已存在
     if (findFlight(flightNumber)) {
@@ -2117,20 +2093,11 @@ void AirlineReservationSystem::scheduleNewFlight() {
         return;
     }
     
-    std::cout << "Enter origin airport code (e.g., PEK): ";
-    std::cin >> originCode;
-    
-    std::cout << "Enter destination airport code (e.g., LAX): ";
-    std::cin >> destCode;
-    
-    std::cout << "Enter departure time (HH:MM): ";
-    std::cin >> departureTime;
-    
-    std::cout << "Enter arrival time (HH:MM or HH:MM+1): ";
-    std::cin >> arrivalTime;
-    
-    std::cout << "Enter flight date (YYYY-MM-DD): ";
-    std::cin >> flightDate;
+    originCode = getValidStringInput("Enter origin airport code (e.g., PEK): ");
+    destCode = getValidStringInput("Enter destination airport code (e.g., LAX): ");
+    departureTime = getValidStringInput("Enter departure time (HH:MM): ");
+    arrivalTime = getValidStringInput("Enter arrival time (HH:MM or HH:MM+1): ");
+    flightDate = getValidStringInput("Enter flight date (YYYY-MM-DD): ");
     
     // 查找机场
     Airport* originAirport = nullptr;
@@ -2489,11 +2456,9 @@ void AirlineReservationSystem::bookConnectingFlight(const ConnectingFlightRoute&
                   << " for segments that offer it,\n";
         std::cout << "      and adjusted pricing for segments with cabin downgrades.\n\n";
         
-        char confirm;
-        std::cout << "Do you want to proceed with this booking? (Y/N): ";
-        std::cin >> confirm;
+        bool confirm = getValidYesNoInput("Do you want to proceed with this booking? (Y/N): ");
         
-        if (confirm != 'Y' && confirm != 'y') {
+        if (!confirm) {
             std::cout << "Booking cancelled." << std::endl;
             return;
         }
