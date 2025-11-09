@@ -11,6 +11,9 @@ public:
     // 构造函数
     Aircraft(const std::string& type, int firstClassRows, int businessClassRows, int premiumEconomyRows, int economyClassRows, int seatsPerRow);
 
+    // 拷贝构造函数 - 创建独立的座位副本
+    Aircraft(const Aircraft& other);
+
     // 获取飞机型号
     std::string getType() const;
 
@@ -51,6 +54,9 @@ public:
 
     void setMaxRange(double range) { maxRangeKm = range; }
     double getMaxRange() const { return maxRangeKm; }
+
+    // 检查飞机是否有特定舱位
+    bool hasCabinClass(SeatType seatType) const;
 
 private:
     std::string type; // 飞机型号

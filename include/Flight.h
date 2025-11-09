@@ -14,6 +14,9 @@ public:
     // 构造函数
     Flight(const std::string& flightNumber, const std::string& origin, const std::string& destination, const std::string& departureTime, const std::string& arrivalTime, Aircraft* aircraft, const std::string& flightDate = "");
 
+    // 析构函数
+    ~Flight();
+
     // 获取航班号
     std::string getFlightNumber() const;
 
@@ -63,7 +66,8 @@ private:
     std::string departureTime;  // 出发时间
     std::string arrivalTime;    // 到达时间
     std::string flightDate;     // 航班日期 (格式: YYYY-MM-DD)
-    Aircraft* aircraft;         // 执飞飞机
+    Aircraft* aircraft;         // 执飞飞机 (每个航班拥有独立的Aircraft实例)
+    bool ownsAircraft;          // 标记是否拥有Aircraft对象的所有权
     Airport* originAirport;     // 出发机场
     Airport* destinationAirport; // 目的地机场
     std::vector<Crew*> assignedCrew; // 分配的机组成员

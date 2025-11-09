@@ -147,6 +147,16 @@ private:
     double getLoyaltyDiscount(LoyaltyStatus status);
     double calculateFinalPrice(Flight* flight, SeatType seatType, LoyaltyStatus loyaltyStatus);
     
+    // 舱位降级辅助函数
+    SeatType getDowngradedCabinClass(SeatType originalClass, Aircraft* aircraft);
+    std::string seatTypeToString(SeatType seatType);
+    
+    // 候补队列相关函数
+    bool hasAvailableSeats(Flight* flight, SeatType seatType);
+    void addToWaitlist(Passenger* passenger, Flight* flight, SeatType seatType);
+    void processWaitlist(Flight* flight, SeatType seatType);
+    void viewWaitlist(); // 查看候补队列（管理员功能）
+    
     // 数据保存函数
     void saveAllData();
     void saveAircraftsData();

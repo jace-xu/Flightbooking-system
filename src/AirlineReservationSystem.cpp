@@ -258,6 +258,7 @@ void AirlineReservationSystem::showAdminMenu() {
         std::cout << "6. Generate Flight Briefing" << std::endl;
         std::cout << "7. Generate Flight Plan for Crew" << std::endl;
         std::cout << "8. Schedule New Flight (Auto)" << std::endl;
+        std::cout << "9. View Waitlist" << std::endl;
         std::cout << "0. Back to Main Menu" << std::endl;
         std::cout << "Enter your choice: ";
         std::cin >> choice;
@@ -270,6 +271,7 @@ void AirlineReservationSystem::showAdminMenu() {
             case 6: generateFlightBriefing(); break;
             case 7: generateFlightPlan(); break;
             case 8: scheduleNewFlight(); break;
+            case 9: viewWaitlist(); break;
             case 0: break;
             default: std::cout << "Invalid choice. Please try again." << std::endl;
         }
@@ -422,6 +424,34 @@ void AirlineReservationSystem::bookTicket() {
                 default:
                     std::cout << "Invalid choice. Defaulting to Economy Class." << std::endl;
                     selectedSeatType = SeatType::ECONOMY_CLASS;
+            }
+
+            // 检查是否有空座
+            if (!hasAvailableSeats(selectedFlight, selectedSeatType)) {
+                std::cout << "\n========== Cabin Full ==========\n";
+                std::cout << "Sorry, " << seatTypeToString(selectedSeatType) 
+                          << " is fully booked for this flight." << std::endl;
+                std::cout << "\nWould you like to:" << std::endl;
+                std::cout << "1. Join the waitlist (priority based on loyalty status)" << std::endl;
+                std::cout << "2. Select a different cabin class" << std::endl;
+                std::cout << "3. Cancel" << std::endl;
+                std::cout << "Enter your choice (1-3): ";
+                
+                int waitlistChoice;
+                std::cin >> waitlistChoice;
+                
+                if (waitlistChoice == 1) {
+                    // 加入候补队列
+                    addToWaitlist(currentPassenger, selectedFlight, selectedSeatType);
+                    return;
+                } else if (waitlistChoice == 2) {
+                    // 回到舱位选择
+                    std::cout << "\nPlease try again with a different cabin class." << std::endl;
+                    return;
+                } else {
+                    std::cout << "Booking cancelled." << std::endl;
+                    return;
+                }
             }
 
             // 创建订单 (待付款状态)
@@ -698,8 +728,21 @@ void AirlineReservationSystem::checkIn() {
             std::cout << "\n--- Segment " << (i + 1) << ": Flight " << flightNumbers[i] 
                       << " (" << flight->getOrigin() << " -> " << flight->getDestination() << ") ---\n";
             
+            // 检查飞机是否有用户选择的舱位
+            Aircraft* aircraft = flight->getAircraft();
+            SeatType requestedClass = selectedOrder->getSeatType();
+            SeatType actualClass = requestedClass;
+            
+            if (!aircraft->hasCabinClass(requestedClass)) {
+                // 需要降级
+                actualClass = getDowngradedCabinClass(requestedClass, aircraft);
+                std::cout << "Note: This aircraft (" << aircraft->getType() 
+                          << ") does not have " << seatTypeToString(requestedClass) << ".\n";
+                std::cout << "      Your seat will be in " << seatTypeToString(actualClass) << " instead.\n";
+            }
+            
             // 显示座位图
-            std::cout << "Cabin class: " << Order::seatTypeToString(selectedOrder->getSeatType()) << std::endl;
+            std::cout << "Cabin class: " << seatTypeToString(actualClass) << std::endl;
             flight->getAircraft()->displaySeatMap();
             
             // 选择座位
@@ -721,9 +764,11 @@ void AirlineReservationSystem::checkIn() {
                 return;
             }
             
-            // 验证座位类型
-            if (seat->getType() != selectedOrder->getSeatType()) {
-                std::cout << "Error: This seat does not match your cabin class." << std::endl;
+            // 验证座位类型 - 使用实际舱位而非订单舱位
+            if (seat->getType() != actualClass) {
+                std::cout << "Error: This seat does not match your assigned cabin class." << std::endl;
+                std::cout << "Your assigned cabin: " << seatTypeToString(actualClass) << std::endl;
+                std::cout << "Selected seat type: " << seatTypeToString(seat->getType()) << std::endl;
                 return;
             }
             
@@ -905,11 +950,33 @@ void AirlineReservationSystem::cancelReservation() {
     std::cin >> confirm;
 
     if (confirm == 'Y' || confirm == 'y') {
+        // 获取航班和舱位信息，用于处理候补
+        std::string flightNumber = selectedOrder->getFlightNumber();
+        std::string flightDate = selectedOrder->getFlightDate();
+        SeatType seatType = selectedOrder->getSeatType();
+        
+        // 查找对应的航班
+        Flight* relatedFlight = nullptr;
+        for (auto* flight : flights) {
+            if (flight->getFlightNumber() == flightNumber && 
+                flight->getFlightDate() == flightDate) {
+                relatedFlight = flight;
+                break;
+            }
+        }
+        
+        // 取消订单
         selectedOrder->setStatus(OrderStatus::CANCELLED);
         std::cout << "\nOrder " << selectedOrder->getOrderNumber() << " has been cancelled successfully." << std::endl;
         
         // 保存订单
         orderManager.saveToCSV("data/orders.csv");
+        
+        // 如果找到了对应的航班，处理候补队列
+        if (relatedFlight) {
+            std::cout << "\nChecking waitlist for available upgrades..." << std::endl;
+            processWaitlist(relatedFlight, seatType);
+        }
     } else {
         std::cout << "Cancellation aborted." << std::endl;
     }
@@ -2279,18 +2346,7 @@ void AirlineReservationSystem::displayConnectingRoute(const ConnectingFlightRout
         Flight* flight = route.flights[i];
         std::cout << "  Segment " << (i + 1) << ": " << flight->getFlightNumber() 
                   << " | " << flight->getOrigin() << " -> " << flight->getDestination()
-                  << " | Date: " << flight->getFlightDate()
-                  << " | Departs: " << flight->getDepartureTime()
-                  << " | Arrives: " << flight->getArrivalTime()
                   << " | Aircraft: " << flight->getAircraft()->getType() << std::endl;
-        
-        // 显示转机时间
-        if (i < route.layoverMinutes.size()) {
-            int hours = route.layoverMinutes[i] / 60;
-            int mins = route.layoverMinutes[i] % 60;
-            std::cout << "    Layover at " << flight->getDestination() << ": " 
-                      << hours << "h " << mins << "m" << std::endl;
-        }
     }
 }
 
@@ -2301,10 +2357,83 @@ void AirlineReservationSystem::bookConnectingFlight(const ConnectingFlightRoute&
         return;
     }
     
-    // 计算总票价（所有段的价格之和，打9折作为联程优惠）
+    // 检查每段航班的舱位是否匹配，收集需要降级的航段
+    struct CabinAdjustment {
+        size_t segmentIndex;
+        Flight* flight;
+        SeatType originalClass;
+        SeatType adjustedClass;
+    };
+    std::vector<CabinAdjustment> adjustments;
+    
+    for (size_t i = 0; i < route.flights.size(); ++i) {
+        Flight* flight = route.flights[i];
+        Aircraft* aircraft = flight->getAircraft();
+        
+        if (!aircraft->hasCabinClass(seatType)) {
+            // 飞机没有用户选择的舱位，需要降级
+            SeatType adjustedClass = getDowngradedCabinClass(seatType, aircraft);
+            
+            if (adjustedClass == seatType) {
+                // 无法降级（连经济舱都没有，理论上不应该发生）
+                std::cout << "Error: Flight " << flight->getFlightNumber() 
+                          << " does not have any suitable cabin class." << std::endl;
+                return;
+            }
+            
+            CabinAdjustment adj;
+            adj.segmentIndex = i;
+            adj.flight = flight;
+            adj.originalClass = seatType;
+            adj.adjustedClass = adjustedClass;
+            adjustments.push_back(adj);
+        }
+    }
+    
+    // 如果有舱位需要调整，显示详情并让用户确认
+    if (!adjustments.empty()) {
+        std::cout << "\n========== CABIN CLASS ADJUSTMENT NOTICE ==========\n";
+        std::cout << "Some flight segments do not offer " << seatTypeToString(seatType) << ".\n";
+        std::cout << "The following adjustments will be applied:\n\n";
+        
+        for (const auto& adj : adjustments) {
+            std::cout << "Segment " << (adj.segmentIndex + 1) << ": Flight " 
+                      << adj.flight->getFlightNumber() 
+                      << " (" << adj.flight->getOrigin() << " -> " << adj.flight->getDestination() << ")\n";
+            std::cout << "  Aircraft: " << adj.flight->getAircraft()->getType() << "\n";
+            std::cout << "  Original: " << seatTypeToString(adj.originalClass) << "\n";
+            std::cout << "  Adjusted to: " << seatTypeToString(adj.adjustedClass) << "\n\n";
+        }
+        
+        std::cout << "Note: You will be charged for " << seatTypeToString(seatType) 
+                  << " for segments that offer it,\n";
+        std::cout << "      and adjusted pricing for segments with cabin downgrades.\n\n";
+        
+        char confirm;
+        std::cout << "Do you want to proceed with this booking? (Y/N): ";
+        std::cin >> confirm;
+        
+        if (confirm != 'Y' && confirm != 'y') {
+            std::cout << "Booking cancelled." << std::endl;
+            return;
+        }
+    }
+    
+    // 计算总票价（考虑舱位调整）
     double totalPrice = 0.0;
-    for (Flight* flight : route.flights) {
-        totalPrice += calculateBasePrice(flight, seatType);
+    for (size_t i = 0; i < route.flights.size(); ++i) {
+        Flight* flight = route.flights[i];
+        SeatType actualSeatType = seatType;
+        
+        // 检查这段航班是否需要降级
+        for (const auto& adj : adjustments) {
+            if (adj.segmentIndex == i) {
+                actualSeatType = adj.adjustedClass;
+                break;
+            }
+        }
+        
+        totalPrice += calculateBasePrice(flight, actualSeatType);
     }
     
     // 联程票优惠：10% off
@@ -2320,15 +2449,26 @@ void AirlineReservationSystem::bookConnectingFlight(const ConnectingFlightRoute&
         currentPassenger->getPassportNumber(),
         firstFlight->getFlightNumber(),
         firstFlight->getFlightDate(),
-        seatType
+        seatType  // 保持原始用户选择的舱位作为订单主舱位
     );
     
-    // 设置联程航班信息
+    // 设置联程航班信息（包含实际舱位信息）
     std::vector<std::string> flightNumbers;
     std::vector<std::string> seatNumbers;
-    for (Flight* flight : route.flights) {
+    for (size_t i = 0; i < route.flights.size(); ++i) {
+        Flight* flight = route.flights[i];
         flightNumbers.push_back(flight->getFlightNumber());
-        seatNumbers.push_back(""); // 座位号稍后在值机时分配
+        
+        // 座位号稍后在值机时分配，但标记实际舱位
+        SeatType actualSeatType = seatType;
+        for (const auto& adj : adjustments) {
+            if (adj.segmentIndex == i) {
+                actualSeatType = adj.adjustedClass;
+                break;
+            }
+        }
+        // 先留空，值机时会填充实际座位号
+        seatNumbers.push_back("");
     }
     order->setConnectingFlights(flightNumbers, seatNumbers);
     
@@ -2343,12 +2483,30 @@ void AirlineReservationSystem::bookConnectingFlight(const ConnectingFlightRoute&
     std::cout << "\nFlight Segments:" << std::endl;
     for (size_t i = 0; i < route.flights.size(); ++i) {
         Flight* flight = route.flights[i];
+        SeatType actualSeatType = seatType;
+        
+        for (const auto& adj : adjustments) {
+            if (adj.segmentIndex == i) {
+                actualSeatType = adj.adjustedClass;
+                break;
+            }
+        }
+        
         std::cout << "  " << (i + 1) << ". " << flight->getFlightNumber() 
                   << " (" << flight->getOrigin() << " -> " << flight->getDestination() 
-                  << ") - " << flight->getFlightDate() << std::endl;
+                  << ") - " << flight->getFlightDate();
+        
+        if (actualSeatType != seatType) {
+            std::cout << " [" << seatTypeToString(actualSeatType) << "]";
+        }
+        std::cout << std::endl;
     }
     
-    std::cout << "\nCabin Class: " << Order::seatTypeToString(seatType) << std::endl;
+    std::cout << "\nPrimary Cabin Class: " << seatTypeToString(seatType);
+    if (!adjustments.empty()) {
+        std::cout << " (with adjustments as noted above)";
+    }
+    std::cout << std::endl;
     
     // 显示价格信息
     std::cout << "\n--- Ticket Price ---" << std::endl;
@@ -2370,3 +2528,243 @@ void AirlineReservationSystem::bookConnectingFlight(const ConnectingFlightRoute&
     // 保存订单数据
     orderManager.saveToCSV("data/orders.csv");
 }
+
+// 获取降级后的舱位
+SeatType AirlineReservationSystem::getDowngradedCabinClass(SeatType originalClass, Aircraft* aircraft) {
+    // 舱位优先级：头等舱 > 商务舱 > 超级经济舱 > 经济舱
+    // 从用户选择的舱位开始往下找第一个可用的舱位
+    
+    switch (originalClass) {
+        case SeatType::FIRST_CLASS:
+            // 头等舱不可用，尝试商务舱
+            if (aircraft->hasCabinClass(SeatType::BUSINESS_CLASS)) {
+                return SeatType::BUSINESS_CLASS;
+            }
+            // 商务舱也不可用，尝试超级经济舱
+            if (aircraft->hasCabinClass(SeatType::PREMIUM_ECONOMY)) {
+                return SeatType::PREMIUM_ECONOMY;
+            }
+            // 最后尝试经济舱
+            if (aircraft->hasCabinClass(SeatType::ECONOMY_CLASS)) {
+                return SeatType::ECONOMY_CLASS;
+            }
+            break;
+            
+        case SeatType::BUSINESS_CLASS:
+            // 商务舱不可用，尝试超级经济舱
+            if (aircraft->hasCabinClass(SeatType::PREMIUM_ECONOMY)) {
+                return SeatType::PREMIUM_ECONOMY;
+            }
+            // 最后尝试经济舱
+            if (aircraft->hasCabinClass(SeatType::ECONOMY_CLASS)) {
+                return SeatType::ECONOMY_CLASS;
+            }
+            break;
+            
+        case SeatType::PREMIUM_ECONOMY:
+            // 超级经济舱不可用，尝试经济舱
+            if (aircraft->hasCabinClass(SeatType::ECONOMY_CLASS)) {
+                return SeatType::ECONOMY_CLASS;
+            }
+            break;
+            
+        case SeatType::ECONOMY_CLASS:
+            // 经济舱是最低级，如果不可用则无法降级
+            break;
+    }
+    
+    // 如果没有找到可用的舱位，返回原舱位（理论上不应该发生）
+    return originalClass;
+}
+
+// 将SeatType转换为字符串
+std::string AirlineReservationSystem::seatTypeToString(SeatType seatType) {
+    switch (seatType) {
+        case SeatType::FIRST_CLASS:
+            return "First Class";
+        case SeatType::BUSINESS_CLASS:
+            return "Business Class";
+        case SeatType::PREMIUM_ECONOMY:
+            return "Premium Economy";
+        case SeatType::ECONOMY_CLASS:
+            return "Economy Class";
+        default:
+            return "Unknown";
+    }
+}
+
+// ==================== 候补队列相关函数 ====================
+
+// 检查航班特定舱位是否还有空座
+bool AirlineReservationSystem::hasAvailableSeats(Flight* flight, SeatType seatType) {
+    if (!flight) return false;
+    
+    Aircraft* aircraft = flight->getAircraft();
+    if (!aircraft) return false;
+    
+    // 检查该舱位是否存在
+    if (!aircraft->hasCabinClass(seatType)) {
+        return false;
+    }
+    
+    // 统计该舱位已预订的座位数
+    int bookedSeats = 0;
+    int totalSeats = 0;
+    
+    const std::vector<Seat*>& allSeats = aircraft->getSeats();
+    for (const auto& seat : allSeats) {
+        if (seat->getType() == seatType) {
+            totalSeats++;
+            if (seat->isBooked()) {
+                bookedSeats++;
+            }
+        }
+    }
+    
+    // 如果还有空座，返回true
+    return bookedSeats < totalSeats;
+}
+
+// 将乘客加入候补队列
+void AirlineReservationSystem::addToWaitlist(Passenger* passenger, Flight* flight, SeatType seatType) {
+    if (!passenger || !flight) return;
+    
+    // 根据会员等级计算优先级
+    int priority = getLoyaltyPriority(passenger->getLoyaltyStatus());
+    
+    // 创建候补条目
+    WaitlistEntry entry;
+    entry.passenger = passenger;
+    entry.flight = flight;
+    entry.seatType = seatType;
+    entry.priority = priority;
+    
+    // 加入优先队列
+    waitlist.push(entry);
+    
+    std::cout << "\n========== Added to Waitlist ==========\n";
+    std::cout << "Passenger: " << passenger->getName() << std::endl;
+    std::cout << "Flight: " << flight->getFlightNumber() << std::endl;
+    std::cout << "Date: " << flight->getFlightDate() << std::endl;
+    std::cout << "Cabin: " << seatTypeToString(seatType) << std::endl;
+    std::cout << "Loyalty Status: ";
+    switch (passenger->getLoyaltyStatus()) {
+        case LoyaltyStatus::PLATINUM: std::cout << "PLATINUM"; break;
+        case LoyaltyStatus::GOLD: std::cout << "GOLD"; break;
+        case LoyaltyStatus::SILVER: std::cout << "SILVER"; break;
+        case LoyaltyStatus::NONE: std::cout << "NONE"; break;
+    }
+    std::cout << std::endl;
+    std::cout << "Priority: " << priority << std::endl;
+    std::cout << "\nYou will be automatically upgraded when a seat becomes available." << std::endl;
+    std::cout << "We will notify you when your booking is confirmed." << std::endl;
+    std::cout << "========================================\n";
+}
+
+// 处理候补队列 - 当有座位空出时自动处理
+void AirlineReservationSystem::processWaitlist(Flight* flight, SeatType seatType) {
+    if (!flight || waitlist.empty()) return;
+    
+    // 临时存储不匹配的条目
+    std::vector<WaitlistEntry> tempList;
+    bool processed = false;
+    
+    while (!waitlist.empty()) {
+        WaitlistEntry entry = waitlist.top();
+        waitlist.pop();
+        
+        // 检查是否匹配当前航班和舱位
+        if (entry.flight->getFlightNumber() == flight->getFlightNumber() &&
+            entry.flight->getFlightDate() == flight->getFlightDate() &&
+            entry.seatType == seatType &&
+            hasAvailableSeats(flight, seatType)) {
+            
+            // 找到匹配的候补条目，自动创建订单
+            std::cout << "\n========== Processing Waitlist ==========\n";
+            std::cout << "Passenger: " << entry.passenger->getName() << std::endl;
+            std::cout << "Passport: " << entry.passenger->getPassportNumber() << std::endl;
+            std::cout << "Flight: " << flight->getFlightNumber() << std::endl;
+            std::cout << "Date: " << flight->getFlightDate() << std::endl;
+            std::cout << "Cabin: " << seatTypeToString(seatType) << std::endl;
+            std::cout << "\nCreating order automatically..." << std::endl;
+            
+            // 创建订单
+            Order* order = orderManager.createOrder(
+                entry.passenger->getPassportNumber(),
+                flight->getFlightNumber(),
+                flight->getFlightDate(),
+                seatType
+            );
+            
+            // 计算票价
+            double finalPrice = calculateFinalPrice(flight, seatType, entry.passenger->getLoyaltyStatus());
+            order->setTicketPrice(finalPrice);
+            
+            std::cout << "\nOrder Number: " << order->getOrderNumber() << std::endl;
+            std::cout << "Ticket Price: $" << std::fixed << std::setprecision(2) << finalPrice << std::endl;
+            std::cout << "Status: PENDING PAYMENT" << std::endl;
+            std::cout << "\nYour waitlist booking has been confirmed!" << std::endl;
+            std::cout << "Please proceed to payment within 24 hours." << std::endl;
+            std::cout << "========================================\n";
+            
+            // 保存订单
+            orderManager.saveToCSV("data/orders.csv");
+            
+            processed = true;
+            break; // 只处理一个候补（一个座位空出）
+        } else {
+            // 不匹配，暂存
+            tempList.push_back(entry);
+        }
+    }
+    
+    // 将不匹配的条目放回队列
+    for (const auto& entry : tempList) {
+        waitlist.push(entry);
+    }
+    
+    if (!processed && !tempList.empty()) {
+        // 没有处理任何候补条目
+        std::cout << "\nNo matching waitlist entries found for this flight and cabin." << std::endl;
+    }
+}
+
+// 查看候补队列（管理员功能）
+void AirlineReservationSystem::viewWaitlist() {
+    if (waitlist.empty()) {
+        std::cout << "\nWaitlist is empty." << std::endl;
+        return;
+    }
+    
+    std::cout << "\n========== Current Waitlist ==========\n";
+    std::cout << "Total entries: " << waitlist.size() << std::endl;
+    std::cout << "\nNote: The queue is sorted by priority (higher priority listed first)\n";
+    std::cout << "Priority levels: PLATINUM=4, GOLD=3, SILVER=2, NONE=1\n";
+    std::cout << "======================================\n";
+    
+    // 由于priority_queue不支持遍历，我们需要复制一份来显示
+    std::priority_queue<WaitlistEntry, std::vector<WaitlistEntry>, std::greater<WaitlistEntry>> tempQueue = waitlist;
+    
+    int index = 1;
+    while (!tempQueue.empty()) {
+        WaitlistEntry entry = tempQueue.top();
+        tempQueue.pop();
+        
+        std::cout << "\n" << index++ << ". Passenger: " << entry.passenger->getName() 
+                  << " (" << entry.passenger->getPassportNumber() << ")" << std::endl;
+        std::cout << "   Flight: " << entry.flight->getFlightNumber() 
+                  << " on " << entry.flight->getFlightDate() << std::endl;
+        std::cout << "   Cabin: " << seatTypeToString(entry.seatType) << std::endl;
+        std::cout << "   Loyalty: ";
+        switch (entry.passenger->getLoyaltyStatus()) {
+            case LoyaltyStatus::PLATINUM: std::cout << "PLATINUM"; break;
+            case LoyaltyStatus::GOLD: std::cout << "GOLD"; break;
+            case LoyaltyStatus::SILVER: std::cout << "SILVER"; break;
+            case LoyaltyStatus::NONE: std::cout << "NONE"; break;
+        }
+        std::cout << " (Priority: " << entry.priority << ")" << std::endl;
+    }
+    
+    std::cout << "\n======================================\n";
+}
+
