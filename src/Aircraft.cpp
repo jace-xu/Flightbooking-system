@@ -26,6 +26,39 @@ Aircraft::Aircraft(const std::string& type, int firstClassRows, int businessClas
     }
 }
 
+// 拷贝构造函数 - 创建独立的座位副本
+Aircraft::Aircraft(const Aircraft& other)
+    : type(other.type), 
+      firstClassRows(other.firstClassRows), 
+      businessClassRows(other.businessClassRows), 
+      premiumEconomyRows(other.premiumEconomyRows), 
+      economyClassRows(other.economyClassRows), 
+      seatsPerRow(other.seatsPerRow),
+      emptyWeightKg(other.emptyWeightKg),
+      fuelCoefficientKgPerKm(other.fuelCoefficientKgPerKm),
+      cruiseSpeedKmh(other.cruiseSpeedKmh),
+      maxRangeKm(other.maxRangeKm) {
+    // 深拷贝座位 - 重新创建所有座位,但不复制预订状态
+    int totalRows = firstClassRows + businessClassRows + premiumEconomyRows + economyClassRows;
+    for (int i = 0; i < totalRows; ++i) {
+        std::vector<Seat> rowSeats;
+        SeatType seatType;
+        if (i < firstClassRows) {
+            seatType = SeatType::FIRST_CLASS;
+        } else if (i < firstClassRows + businessClassRows) {
+            seatType = SeatType::BUSINESS_CLASS;
+        } else if (i < firstClassRows + businessClassRows + premiumEconomyRows) {
+            seatType = SeatType::PREMIUM_ECONOMY;
+        } else {
+            seatType = SeatType::ECONOMY_CLASS;
+        }
+        for (int j = 0; j < seatsPerRow; ++j) {
+            rowSeats.emplace_back(i + 1, 'A' + j, seatType);
+        }
+        seats.push_back(rowSeats);
+    }
+}
+
 // 获取飞机型号
 std::string Aircraft::getType() const {
     return type;
@@ -126,5 +159,21 @@ int Aircraft::getSeatCountByType(SeatType type) const {
             return economyClassRows * seatsPerRow;
         default:
             return 0;
+    }
+}
+
+// 检查飞机是否有特定舱位
+bool Aircraft::hasCabinClass(SeatType seatType) const {
+    switch (seatType) {
+        case SeatType::FIRST_CLASS:
+            return firstClassRows > 0;
+        case SeatType::BUSINESS_CLASS:
+            return businessClassRows > 0;
+        case SeatType::PREMIUM_ECONOMY:
+            return premiumEconomyRows > 0;
+        case SeatType::ECONOMY_CLASS:
+            return economyClassRows > 0;
+        default:
+            return false;
     }
 }

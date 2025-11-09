@@ -7,11 +7,35 @@
 #include <algorithm>
 
 // 构造函数
-OrderManager::OrderManager() : orderCounter(1) {}
+OrderManager::OrderManager() : orderCounter(1) {
+    // 尝试从文件加载订单计数器
+    loadCounterFromFile();
+}
 
 // 析构函数
 OrderManager::~OrderManager() {
+    // 保存订单计数器到文件
+    saveCounterToFile();
     clear();
+}
+
+// 加载订单计数器
+void OrderManager::loadCounterFromFile() {
+    std::ifstream file("data/order_counter.txt");
+    if (file.is_open()) {
+        file >> orderCounter;
+        file.close();
+        std::cout << "Loaded order counter: " << orderCounter << std::endl;
+    }
+}
+
+// 保存订单计数器
+void OrderManager::saveCounterToFile() {
+    std::ofstream file("data/order_counter.txt");
+    if (file.is_open()) {
+        file << orderCounter;
+        file.close();
+    }
 }
 
 // 生成唯一订单号
@@ -24,6 +48,9 @@ std::string OrderManager::generateOrderNumber() {
     oss << "ORD" 
         << std::put_time(localTime, "%Y%m%d")
         << std::setw(5) << std::setfill('0') << orderCounter++;
+    
+    // 保存更新后的计数器
+    saveCounterToFile();
     
     return oss.str();
 }
@@ -112,6 +139,7 @@ bool OrderManager::loadFromCSV(const std::string& filename) {
         std::stringstream ss(line);
         std::string orderNumber, passportNumber, flightNumber, flightDate;
         std::string seatNumber, seatTypeStr, statusStr, createTime, paymentTime, checkInTime, cardLast4, priceStr;
+        std::string connectingFlightsStr, connectingSeatsStr;
 
         std::getline(ss, orderNumber, ',');
         std::getline(ss, passportNumber, ',');
@@ -125,6 +153,18 @@ bool OrderManager::loadFromCSV(const std::string& filename) {
         std::getline(ss, checkInTime, ',');
         std::getline(ss, cardLast4, ',');
         std::getline(ss, priceStr, ',');
+        
+        // 读取联程航班信息（可能包含引号）
+        std::getline(ss, connectingFlightsStr, ',');
+        std::getline(ss, connectingSeatsStr, ',');
+        
+        // 移除引号
+        auto removeQuotes = [](std::string& str) {
+            if (!str.empty() && str.front() == '"') str.erase(0, 1);
+            if (!str.empty() && str.back() == '"') str.pop_back();
+        };
+        removeQuotes(connectingFlightsStr);
+        removeQuotes(connectingSeatsStr);
 
         // 创建订单对象
         OrderStatus status = Order::stringToStatus(statusStr);
@@ -143,6 +183,37 @@ bool OrderManager::loadFromCSV(const std::string& filename) {
                 order->setTicketPrice(std::stod(priceStr));
             } catch (...) {
                 order->setTicketPrice(0.0);
+            }
+        }
+        
+        // 解析联程航班信息
+        if (!connectingFlightsStr.empty()) {
+            std::vector<std::string> flightNumbers;
+            std::vector<std::string> seatNumbers;
+            
+            // 解析航班号（用分号分隔）
+            std::stringstream flightStream(connectingFlightsStr);
+            std::string flight;
+            while (std::getline(flightStream, flight, ';')) {
+                if (!flight.empty()) {
+                    flightNumbers.push_back(flight);
+                }
+            }
+            
+            // 解析座位号（用分号分隔）
+            std::stringstream seatStream(connectingSeatsStr);
+            std::string seat;
+            while (std::getline(seatStream, seat, ';')) {
+                seatNumbers.push_back(seat); // 允许空座位号
+            }
+            
+            // 确保两个向量大小一致
+            while (seatNumbers.size() < flightNumbers.size()) {
+                seatNumbers.push_back("");
+            }
+            
+            if (!flightNumbers.empty()) {
+                order->setConnectingFlights(flightNumbers, seatNumbers);
             }
         }
 
@@ -173,8 +244,8 @@ bool OrderManager::saveToCSV(const std::string& filename) {
         return false;
     }
 
-    // 写入表头
-    file << "orderNumber,passportNumber,flightNumber,flightDate,seatNumber,seatType,status,createTime,paymentTime,checkInTime,creditCardLast4,ticketPrice\n";
+    // 写入表头（添加联程航班字段）
+    file << "orderNumber,passportNumber,flightNumber,flightDate,seatNumber,seatType,status,createTime,paymentTime,checkInTime,creditCardLast4,ticketPrice,connectingFlights,connectingSeats\n";
 
     // 写入订单数据
     for (const auto& pair : orders) {
@@ -190,7 +261,32 @@ bool OrderManager::saveToCSV(const std::string& filename) {
              << order->getPaymentTime() << ","
              << order->getCheckInTime() << ","
              << order->getCreditCardLast4() << ","
-             << std::fixed << std::setprecision(2) << order->getTicketPrice() << "\n";
+             << std::fixed << std::setprecision(2) << order->getTicketPrice() << ",";
+        
+        // 保存联程航班信息
+        if (order->isConnectingFlight()) {
+            std::vector<std::string> flightNumbers = order->getConnectingFlightNumbers();
+            std::vector<std::string> seatNumbers = order->getConnectingSeatNumbers();
+            
+            // 用分号分隔多个航班号
+            file << "\"";
+            for (size_t i = 0; i < flightNumbers.size(); ++i) {
+                if (i > 0) file << ";";
+                file << flightNumbers[i];
+            }
+            file << "\",\"";
+            
+            // 用分号分隔多个座位号
+            for (size_t i = 0; i < seatNumbers.size(); ++i) {
+                if (i > 0) file << ";";
+                file << seatNumbers[i];
+            }
+            file << "\"";
+        } else {
+            file << ",";
+        }
+        
+        file << "\n";
     }
 
     file.close();

@@ -120,6 +120,27 @@ void Order::setTicketPrice(double price) {
     ticketPrice = price;
 }
 
+// 检查是否为联程航班
+bool Order::isConnectingFlight() const {
+    return !connectingFlightNumbers.empty();
+}
+
+// 设置联程航班信息
+void Order::setConnectingFlights(const std::vector<std::string>& flightNumbers, const std::vector<std::string>& seatNumbers) {
+    connectingFlightNumbers = flightNumbers;
+    connectingSeatNumbers = seatNumbers;
+}
+
+// 获取联程航班号列表
+std::vector<std::string> Order::getConnectingFlightNumbers() const {
+    return connectingFlightNumbers;
+}
+
+// 获取联程座位号列表
+std::vector<std::string> Order::getConnectingSeatNumbers() const {
+    return connectingSeatNumbers;
+}
+
 // 将订单状态转换为字符串
 std::string Order::statusToString(OrderStatus status) {
     switch (status) {

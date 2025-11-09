@@ -3,6 +3,7 @@
 
 #include <string>
 #include <ctime>
+#include <vector>
 #include "Utils.h"
 
 // 订单状态枚举
@@ -76,6 +77,12 @@ public:
 
     // 设置票价
     void setTicketPrice(double price);
+    
+    // 联程航班相关方法
+    bool isConnectingFlight() const;
+    void setConnectingFlights(const std::vector<std::string>& flightNumbers, const std::vector<std::string>& seatNumbers);
+    std::vector<std::string> getConnectingFlightNumbers() const;
+    std::vector<std::string> getConnectingSeatNumbers() const;
 
     // 将订单状态转换为字符串
     static std::string statusToString(OrderStatus status);
@@ -92,9 +99,9 @@ public:
 private:
     std::string orderNumber;     // 订单号
     std::string passportNumber;  // 乘客护照号
-    std::string flightNumber;    // 航班号
+    std::string flightNumber;    // 航班号（主航班或第一段）
     std::string flightDate;      // 航班日期
-    std::string seatNumber;      // 座位号
+    std::string seatNumber;      // 座位号（主航班或第一段）
     SeatType seatType;           // 仓位等级
     OrderStatus status;          // 订单状态
     std::string createTime;      // 创建时间
@@ -102,6 +109,10 @@ private:
     std::string checkInTime;     // 值机时间
     std::string creditCardLast4; // 信用卡后4位
     double ticketPrice;          // 票价(美元)
+    
+    // 联程航班支持
+    std::vector<std::string> connectingFlightNumbers;  // 联程航班号列表（包含所有航班）
+    std::vector<std::string> connectingSeatNumbers;    // 对应的座位号列表
 };
 
 #endif // ORDER_H

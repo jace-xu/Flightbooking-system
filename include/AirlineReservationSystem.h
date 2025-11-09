@@ -35,6 +35,17 @@ struct WaitlistEntry {
     }
 };
 
+// 联程航班结构
+struct ConnectingFlightRoute {
+    std::vector<Flight*> flights;        // 航班序列
+    double totalDistance;                // 总距离
+    int totalMinutes;                    // 总时间（分钟）
+    std::vector<int> layoverMinutes;     // 每次转机的停留时间（分钟）
+    bool isValid;                        // 路线是否有效（时间衔接合理）
+    
+    ConnectingFlightRoute() : totalDistance(0.0), totalMinutes(0), isValid(true) {}
+};
+
 // 航空公司预订系统类
 class AirlineReservationSystem {
 public:
@@ -114,6 +125,18 @@ private:
     Aircraft* selectOptimalAircraft(double distanceKm); // 新增: 自动选择最优机型
     std::vector<Crew*> assignCrewForAircraft(const std::string& aircraftType); // 新增: 自动分配机组
     Airport* findNearestAlternateAirport(Airport* destination); // 新增: 查找最近备降机场
+    
+    // 转机航班搜索相关函数
+    std::vector<ConnectingFlightRoute> findConnectingFlights(const std::string& origin, const std::string& destination, const std::string& travelDate);
+    bool isValidLayover(Flight* flight1, Flight* flight2);
+    int calculateFlightTimeMinutes(const std::string& departureTime, const std::string& arrivalTime, const std::string& flightDate);
+    int calculateLayoverMinutes(Flight* flight1, Flight* flight2);
+    std::string addMinutesToTime(const std::string& time, int minutes);
+    int timeToMinutes(const std::string& time);
+    std::string minutesToTime(int minutes);
+    void displayConnectingRoute(const ConnectingFlightRoute& route, int index);
+    void bookConnectingFlight(const ConnectingFlightRoute& route, SeatType seatType);
+    
     std::vector<std::vector<Flight*>> findConnectingFlights(const std::string& origin, const std::string& destination);
     void findConnectingFlightsDFS(const std::string& current, const std::string& destination, std::vector<Flight*>& path, std::vector<bool>& visited, std::vector<std::vector<Flight*>>& result);
     int getLoyaltyPriority(LoyaltyStatus status);
@@ -124,6 +147,18 @@ private:
     double getLoyaltyDiscount(LoyaltyStatus status);
     double calculateFinalPrice(Flight* flight, SeatType seatType, LoyaltyStatus loyaltyStatus);
     
+    // 舱位降级辅助函数
+    SeatType getDowngradedCabinClass(SeatType originalClass, Aircraft* aircraft);
+    std::string seatTypeToString(SeatType seatType);
+    
+    // 候补队列相关函数
+    bool hasAvailableSeats(Flight* flight, SeatType seatType);
+    void addToWaitlist(Passenger* passenger, Flight* flight, SeatType seatType);
+    void processWaitlist(Flight* flight, SeatType seatType);
+    void viewWaitlist(); // 查看候补队列（管理员功能）
+    void saveWaitlistToCSV(const std::string& filename); // 保存候补队列到CSV
+    void loadWaitlistFromCSV(const std::string& filename); // 从CSV加载候补队列
+    
     // 数据保存函数
     void saveAllData();
     void saveAircraftsData();
@@ -131,6 +166,13 @@ private:
     void saveCrewData();
     void savePassengersData();
     void saveReservationsData();
+    
+    // 输入验证辅助函数
+    int getValidIntInput(const std::string& prompt, int min, int max);
+    char getValidCharInput(const std::string& prompt);
+    std::string getValidStringInput(const std::string& prompt);
+    bool getValidYesNoInput(const std::string& prompt);
+    void clearInputBuffer();
 };
 
 #endif // RESERVATION_SYSTEM_H

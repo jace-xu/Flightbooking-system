@@ -1,10 +1,26 @@
 #include "Flight.h"
 #include <iostream>
 
-// 构造函数
-Flight::Flight(const std::string& flightNumber, const std::string& origin, const std::string& destination, const std::string& departureTime, const std::string& arrivalTime, Aircraft* aircraft, const std::string& flightDate)
-    : flightNumber(flightNumber), origin(origin), destination(destination), departureTime(departureTime), arrivalTime(arrivalTime), aircraft(aircraft), flightDate(flightDate),
-      originAirport(nullptr), destinationAirport(nullptr) {}
+// 构造函数 - 为每个航班创建独立的Aircraft副本
+Flight::Flight(const std::string& flightNumber, const std::string& origin, const std::string& destination, const std::string& departureTime, const std::string& arrivalTime, Aircraft* aircraftTemplate, const std::string& flightDate)
+    : flightNumber(flightNumber), origin(origin), destination(destination), departureTime(departureTime), arrivalTime(arrivalTime), flightDate(flightDate),
+      originAirport(nullptr), destinationAirport(nullptr), ownsAircraft(true) {
+    // 创建Aircraft的独立副本,这样每个航班有自己的座位状态
+    if (aircraftTemplate) {
+        aircraft = new Aircraft(*aircraftTemplate);
+    } else {
+        aircraft = nullptr;
+    }
+}
+
+// 析构函数
+Flight::~Flight() {
+    // 如果拥有Aircraft对象,释放它
+    if (ownsAircraft && aircraft) {
+        delete aircraft;
+        aircraft = nullptr;
+    }
+}
 
 // 获取航班号
 std::string Flight::getFlightNumber() const {
