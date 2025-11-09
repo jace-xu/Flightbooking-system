@@ -52,6 +52,10 @@ public:
 private:
     std::unordered_map<std::string, Order*> orders; // 订单哈希表，key为订单号
     int orderCounter; // 订单计数器，用于生成订单号
+    
+    // 加载/保存订单计数器
+    void loadCounterFromFile();
+    void saveCounterToFile();
 };
 
 #endif // ORDER_MANAGER_H

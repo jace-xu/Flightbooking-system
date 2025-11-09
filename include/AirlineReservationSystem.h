@@ -156,6 +156,8 @@ private:
     void addToWaitlist(Passenger* passenger, Flight* flight, SeatType seatType);
     void processWaitlist(Flight* flight, SeatType seatType);
     void viewWaitlist(); // 查看候补队列（管理员功能）
+    void saveWaitlistToCSV(const std::string& filename); // 保存候补队列到CSV
+    void loadWaitlistFromCSV(const std::string& filename); // 从CSV加载候补队列
     
     // 数据保存函数
     void saveAllData();

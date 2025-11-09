@@ -7,11 +7,35 @@
 #include <algorithm>
 
 // 构造函数
-OrderManager::OrderManager() : orderCounter(1) {}
+OrderManager::OrderManager() : orderCounter(1) {
+    // 尝试从文件加载订单计数器
+    loadCounterFromFile();
+}
 
 // 析构函数
 OrderManager::~OrderManager() {
+    // 保存订单计数器到文件
+    saveCounterToFile();
     clear();
+}
+
+// 加载订单计数器
+void OrderManager::loadCounterFromFile() {
+    std::ifstream file("data/order_counter.txt");
+    if (file.is_open()) {
+        file >> orderCounter;
+        file.close();
+        std::cout << "Loaded order counter: " << orderCounter << std::endl;
+    }
+}
+
+// 保存订单计数器
+void OrderManager::saveCounterToFile() {
+    std::ofstream file("data/order_counter.txt");
+    if (file.is_open()) {
+        file << orderCounter;
+        file.close();
+    }
 }
 
 // 生成唯一订单号
@@ -24,6 +48,9 @@ std::string OrderManager::generateOrderNumber() {
     oss << "ORD" 
         << std::put_time(localTime, "%Y%m%d")
         << std::setw(5) << std::setfill('0') << orderCounter++;
+    
+    // 保存更新后的计数器
+    saveCounterToFile();
     
     return oss.str();
 }
