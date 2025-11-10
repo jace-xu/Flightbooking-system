@@ -57,6 +57,33 @@ public:
 
     // 运行系统
     void run();
+    
+    // 运行控制台管理员系统
+    void runAdminConsole();
+    
+    // ========== 公共API供UI调用 ==========
+    
+    // 乘客登录/注册
+    bool loginPassenger(const std::string& passportNumber);
+    bool registerPassenger(const std::string& name, const std::string& passportNumber);
+    Passenger* getCurrentPassenger() const { return currentPassenger; }
+    
+    // 航班搜索
+    std::vector<Flight*> searchFlights(const std::string& origin, const std::string& destination, const std::string& date);
+    
+    // 订单操作
+    Order* createBooking(const std::string& flightNumber, const std::string& flightDate, SeatType seatType);
+    bool payOrder(const std::string& orderNumber, const std::string& creditCard);
+    bool checkInOrder(const std::string& orderNumber, const std::string& seatNumber);
+    bool cancelOrder(const std::string& orderNumber);
+    std::vector<Order*> getPassengerOrders(const std::string& passportNumber);
+    
+    // 航班信息
+    Flight* getFlightByNumber(const std::string& flightNumber);
+    std::vector<Flight*> getAllFlights() const { return flights; }
+    
+    // 管理员验证
+    bool verifyAdmin(const std::string& username, const std::string& password);
 
 private:
     // 成员变量

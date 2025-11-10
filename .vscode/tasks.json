@@ -12,6 +12,9 @@
                 "include",
                 "-o",
                 "airline_reservation.exe",
+                "-lcomctl32",
+                "-lgdi32",
+                "-luser32",
                 "-static-libgcc",
                 "-static-libstdc++",
                 "-static"

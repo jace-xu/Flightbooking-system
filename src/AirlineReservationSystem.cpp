@@ -2962,3 +2962,187 @@ void AirlineReservationSystem::loadWaitlistFromCSV(const std::string& filename) 
     }
 }
 
+// ========== 公共API实现 ==========
+
+// 乘客登录
+bool AirlineReservationSystem::loginPassenger(const std::string& passportNumber) {
+    currentPassenger = findPassenger(passportNumber);
+    return currentPassenger != nullptr;
+}
+
+// 乘客注册
+bool AirlineReservationSystem::registerPassenger(const std::string& name, const std::string& passportNumber) {
+    // 检查护照号是否已存在
+    if (findPassenger(passportNumber) != nullptr) {
+        return false;
+    }
+    
+    // 创建新乘客
+    currentPassenger = new Passenger(name, passportNumber);
+    addPassenger(currentPassenger);
+    
+    // 保存乘客数据到CSV
+    savePassengersData();
+    return true;
+}
+
+// 搜索航班
+std::vector<Flight*> AirlineReservationSystem::searchFlights(const std::string& origin, 
+                                                              const std::string& destination, 
+                                                              const std::string& date) {
+    std::vector<Flight*> results;
+    
+    for (const auto& flight : flights) {
+        if (flight->getOrigin() == origin && 
+            flight->getDestination() == destination &&
+            flight->getFlightDate() == date) {
+            results.push_back(flight);
+        }
+    }
+    
+    return results;
+}
+
+// 创建预订
+Order* AirlineReservationSystem::createBooking(const std::string& flightNumber, 
+                                                const std::string& flightDate, 
+                                                SeatType seatType) {
+    if (!currentPassenger) {
+        return nullptr;
+    }
+    
+    // 创建订单
+    Order* order = orderManager.createOrder(
+        currentPassenger->getPassportNumber(),
+        flightNumber,
+        flightDate,
+        seatType
+    );
+    
+    if (order) {
+        // 计算价格
+        Flight* flight = findFlight(flightNumber);
+        if (flight) {
+            double price = calculateFinalPrice(flight, seatType, currentPassenger->getLoyaltyStatus());
+            order->setTicketPrice(price);
+        }
+        
+        // 保存订单
+        orderManager.saveToCSV("data/orders.csv");
+    }
+    
+    return order;
+}
+
+// 支付订单
+bool AirlineReservationSystem::payOrder(const std::string& orderNumber, const std::string& creditCard) {
+    Order* order = orderManager.getOrder(orderNumber);
+    if (!order) {
+        return false;
+    }
+    
+    if (order->getStatus() != OrderStatus::PENDING_PAYMENT) {
+        return false;
+    }
+    
+    // 获取信用卡后4位
+    std::string last4 = creditCard.length() >= 4 ? creditCard.substr(creditCard.length() - 4) : creditCard;
+    
+    order->processPayment(last4);
+    orderManager.saveToCSV("data/orders.csv");
+    
+    return true;
+}
+
+// 值机选座
+bool AirlineReservationSystem::checkInOrder(const std::string& orderNumber, const std::string& seatNumber) {
+    Order* order = orderManager.getOrder(orderNumber);
+    if (!order) {
+        return false;
+    }
+    
+    if (order->getStatus() != OrderStatus::PAID) {
+        return false;
+    }
+    
+    // 查找航班
+    Flight* flight = findFlight(order->getFlightNumber());
+    if (!flight) {
+        return false;
+    }
+    
+    // 检查座位是否可用
+    if (seatNumber.length() < 2) {
+        return false;
+    }
+    
+    int row = std::stoi(seatNumber.substr(0, seatNumber.length() - 1));
+    char col = seatNumber[seatNumber.length() - 1];
+    
+    Seat* seat = flight->getAircraft()->getSeat(row, col);
+    if (!seat || seat->isBooked()) {
+        return false;
+    }
+    
+    // 预订座位
+    if (flight->getAircraft()->bookSeat(row, col)) {
+        order->setSeatNumber(seatNumber);
+        order->checkIn();
+        
+        // 保存数据
+        orderManager.saveToCSV("data/orders.csv");
+        saveReservationsData();
+        
+        return true;
+    }
+    
+    return false;
+}
+
+// 取消订单
+bool AirlineReservationSystem::cancelOrder(const std::string& orderNumber) {
+    Order* order = orderManager.getOrder(orderNumber);
+    if (!order) {
+        return false;
+    }
+    
+    // 如果已经值机,需要释放座位
+    if (order->getStatus() == OrderStatus::CHECKED_IN && !order->getSeatNumber().empty()) {
+        Flight* flight = findFlight(order->getFlightNumber());
+        if (flight) {
+            std::string seatNum = order->getSeatNumber();
+            int row = std::stoi(seatNum.substr(0, seatNum.length() - 1));
+            char col = seatNum[seatNum.length() - 1];
+            flight->getAircraft()->unbookSeat(row, col);
+        }
+    }
+    
+    order->cancel();
+    orderManager.saveToCSV("data/orders.csv");
+    saveReservationsData();
+    
+    return true;
+}
+
+// 获取乘客订单
+std::vector<Order*> AirlineReservationSystem::getPassengerOrders(const std::string& passportNumber) {
+    return orderManager.getOrdersByPassport(passportNumber);
+}
+
+// 根据航班号获取航班
+Flight* AirlineReservationSystem::getFlightByNumber(const std::string& flightNumber) {
+    return findFlight(flightNumber);
+}
+
+// 验证管理员
+bool AirlineReservationSystem::verifyAdmin(const std::string& username, const std::string& password) {
+    return (username == "admin" && password == "admin123");
+}
+
+// 运行控制台管理员系统
+void AirlineReservationSystem::runAdminConsole() {
+    if (adminLogin()) {
+        showAdminMenu();
+    }
+}
+
