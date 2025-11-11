@@ -25,10 +25,6 @@ int main() {
         case 1: {
             // 启动乘客GUI系统
             std::cout << "Starting Passenger GUI System..." << std::endl;
-            
-            // 隐藏控制台窗口
-            ShowWindow(GetConsoleWindow(), SW_HIDE);
-            
             PassengerUI ui(&ars);
             ui.show();
             break;

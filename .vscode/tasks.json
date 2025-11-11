@@ -2,26 +2,39 @@
     "version": "2.0.0",
     "tasks": [
         {
-            "label": "build and run airline reservation",
+            "label": "build (msys2 ucrt64)",
             "type": "shell",
             "command": "g++",
             "args": [
                 "-g",
-                "src/*.cpp",
+                "-std=c++17",
+                "src/Aircraft.cpp",
+                "src/AirlineData.cpp",
+                "src/AirlineReservationSystem.cpp",
+                "src/Airport.cpp",
+                "src/Crew.cpp",
+                "src/DataLoader.cpp",
+                "src/Flight.cpp",
+                "src/FlightCalculator.cpp",
+                "src/FlightPlan.cpp",
+                "src/Order.cpp",
+                "src/OrderManager.cpp",
+                "src/Passenger.cpp",
+                "src/PassengerUI.cpp",
+                "src/Reservation.cpp",
+                "src/Seat.cpp",
+                "src/main.cpp",
                 "-I",
                 "include",
                 "-o",
                 "airline_reservation.exe",
                 "-lcomctl32",
                 "-lgdi32",
-                "-luser32",
-                "-static-libgcc",
-                "-static-libstdc++",
-                "-static"
+                "-luser32"
             ],
             "group": {
                 "kind": "build",
-                "isDefault": true
+                "isDefault": false
             },
             "presentation": {
                 "echo": true,
@@ -30,6 +43,83 @@
                 "panel": "shared",
                 "showReuseMessage": true,
                 "clear": false
+            }
+        },
+        {
+            "label": "build and run airline reservation",
+            "type": "shell",
+            "command": "D:/vscode_cpp/MSYS2/ucrt64/bin/g++.exe",
+            "args": [
+                "-g",
+                "-std=c++17",
+                "src/Aircraft.cpp",
+                "src/AirlineData.cpp",
+                "src/AirlineReservationSystem.cpp",
+                "src/Airport.cpp",
+                "src/Crew.cpp",
+                "src/DataLoader.cpp",
+                "src/Flight.cpp",
+                "src/FlightCalculator.cpp",
+                "src/FlightPlan.cpp",
+                "src/Order.cpp",
+                "src/OrderManager.cpp",
+                "src/Passenger.cpp",
+                "src/PassengerUI.cpp",
+                "src/Reservation.cpp",
+                "src/Seat.cpp",
+                "src/main.cpp",
+                "-I",
+                "include",
+                "-o",
+                "airline_reservation.exe",
+                "-lcomctl32",
+                "-lgdi32",
+                "-luser32"
+            ],
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            }
+        },
+        {
+            "type": "cppbuild",
+            "label": "C/C++: g++.exe 生成活动文件",
+            "command": "D:\\vscode_cpp\\MSYS2\\ucrt64\\bin\\g++.exe",
+            "args": [
+                "-fdiagnostics-color=always",
+                "-g",
+                "${file}",
+                "-o",
+                "${fileDirname}\\${fileBasenameNoExtension}.exe"
+            ],
+            "options": {
+                "cwd": "${fileDirname}"
+            },
+            "problemMatcher": [
+                "$gcc"
+            ],
+            "group": {
+                "kind": "build",
+                "isDefault": false
+            },
+            "detail": "调试器生成的任务。"
+        },
+        {
+            "label": "run airline reservation (WinLibs PATH)",
+            "type": "shell",
+            "command": "powershell",
+            "args": [
+                "-NoProfile",
+                "-Command",
+                "$env:Path='D:/vscode_cpp/MSYS2/ucrt64/bin;'+$env:Path; .\\airline_reservation.exe"
+            ],
+            "group": {
+                "kind": "test",
+                "isDefault": true
+            },
+            "presentation": {
+                "reveal": "always",
+                "panel": "dedicated"
             }
         }
     ]

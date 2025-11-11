@@ -49,6 +49,13 @@ struct ConnectingFlightRoute {
 // 航空公司预订系统类
 class AirlineReservationSystem {
 public:
+    struct PriceBreakdown {
+        double basePrice;
+        double discountRate;
+        double discountAmount;
+        double finalPrice;
+        PriceBreakdown() : basePrice(-1), discountRate(0), discountAmount(0), finalPrice(-1) {}
+    };
     // 构造函数
     AirlineReservationSystem();
 
@@ -75,8 +82,18 @@ public:
     Order* createBooking(const std::string& flightNumber, const std::string& flightDate, SeatType seatType);
     bool payOrder(const std::string& orderNumber, const std::string& creditCard);
     bool checkInOrder(const std::string& orderNumber, const std::string& seatNumber);
+    // 联程值机：一次性提交所有航段座位号（与订单中联程航段数量一致）
+    bool checkInConnectingOrder(const std::string& orderNumber, const std::vector<std::string>& seatNumbers);
+    // 获取当前登录乘客的候补列表（航班号, 日期, 舱位, 优先级）
+    std::vector<WaitlistEntry> getPassengerWaitlist(const std::string& passportNumber);
+    // 从候补队列移除一条记录（按乘客+航班+日期+舱位匹配）
+    bool removeFromWaitlist(const std::string& passportNumber, const std::string& flightNumber, const std::string& flightDate, SeatType seatType);
     bool cancelOrder(const std::string& orderNumber);
     std::vector<Order*> getPassengerOrders(const std::string& passportNumber);
+    // 价格预估（含会员折扣），找不到航班返回负数
+    double quotePrice(const std::string& flightNumber, const std::string& flightDate, SeatType seatType);
+    // 精确价格拆分（基础价+折扣率+折扣额+最终价）；找不到航班返回 base/final 为负
+    PriceBreakdown getPriceBreakdown(const std::string& flightNumber, const std::string& flightDate, SeatType seatType);
     
     // 航班信息
     Flight* getFlightByNumber(const std::string& flightNumber);
@@ -84,6 +101,12 @@ public:
     
     // 管理员验证
     bool verifyAdmin(const std::string& username, const std::string& password);
+
+    // ========== UI 辅助公共接口（联程） ==========
+    // 为 UI 暴露的转机搜索（封装内部算法，返回候选路线）
+    std::vector<ConnectingFlightRoute> searchConnectingFlightsUI(const std::string& origin, const std::string& destination, const std::string& travelDate);
+    // 为 UI 创建联程订单（不进行交互输出，返回创建的订单，失败返回 nullptr）
+    Order* createConnectingBookingFromRoute(const ConnectingFlightRoute& route, SeatType seatType);
 
 private:
     // 成员变量
