@@ -1,6 +1,7 @@
 #include "FlightCalculator.h"
 #include <cmath>
 
+float const M_PI=3.14159265358979323846;
 // 将角度转换为弧度
 double FlightCalculator::toRadians(double degrees) {
     return degrees * M_PI / 180.0;

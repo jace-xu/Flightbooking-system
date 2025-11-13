@@ -190,3 +190,24 @@ SeatType Order::stringToSeatType(const std::string& str) {
     if (str == "ECONOMY_CLASS") return SeatType::ECONOMY_CLASS;
     return SeatType::ECONOMY_CLASS;
 }
+
+// 处理支付
+void Order::processPayment(const std::string& creditCard) {
+    this->creditCardLast4 = creditCard;
+    this->status = OrderStatus::PAID;
+    this->paymentTime = getCurrentTimeString();
+}
+
+// 办理值机
+void Order::checkIn() {
+    if (this->status == OrderStatus::PAID) {
+        this->status = OrderStatus::CHECKED_IN;
+        this->checkInTime = getCurrentTimeString();
+    }
+}
+
+// 取消订单
+void Order::cancel() {
+    this->status = OrderStatus::CANCELLED;
+}
+

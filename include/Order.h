@@ -96,6 +96,15 @@ public:
     // 将字符串转换为仓位等级
     static SeatType stringToSeatType(const std::string& str);
 
+    // 处理支付
+    void processPayment(const std::string& creditCard);
+
+    // 办理值机
+    void checkIn();
+
+    // 取消订单
+    void cancel();
+
 private:
     std::string orderNumber;     // 订单号
     std::string passportNumber;  // 乘客护照号

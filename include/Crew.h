@@ -3,6 +3,7 @@
 
 #include <string>
 #include <vector>
+#include <ctime>
 
 // 定义机组成员角色
 enum class CrewRole {
@@ -31,11 +32,16 @@ public:
     // 获取可驾驶的飞机型号列表
     const std::vector<std::string>& getQualifications() const;
 
+    // 上次被分配任务的时间（Unix timestamp），0 表示未分配过或未知
+    void setLastAssigned(std::time_t t);
+    std::time_t getLastAssigned() const;
+
 private:
     std::string id;                 // 员工ID
     std::string name;               // 姓名
     CrewRole role;                  // 角色
     std::vector<std::string> qualifiedAircraftTypes; // 可驾驶的飞机型号
+    std::time_t lastAssigned = 0;
 };
 
 #endif // CREW_H
