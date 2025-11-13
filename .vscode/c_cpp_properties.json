@@ -1,0 +1,29 @@
+{
+  "configurations": [
+    {
+      "name": "Win64-MinGW",
+      "intelliSenseMode": "windows-gcc-x64",
+      "compilerPath": "C:/WinLibs/mingw64/bin/g++.exe",
+      "cStandard": "c17",
+      "cppStandard": "c++17",
+      "defines": [
+        "_WIN32",
+        "NOMINMAX"
+      ],
+      "includePath": [
+        "${workspaceFolder}/include",
+        "${workspaceFolder}/src",
+        "${workspaceFolder}/**"
+      ],
+      "browse": {
+        "path": [
+          "${workspaceFolder}/include",
+          "${workspaceFolder}/src",
+          "${workspaceFolder}"
+        ],
+        "limitSymbolsToIncludedHeaders": false
+      }
+    }
+  ],
+  "version": 4
+}

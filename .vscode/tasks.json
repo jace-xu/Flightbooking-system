@@ -2,31 +2,58 @@
     "version": "2.0.0",
     "tasks": [
         {
-            "label": "build and run airline reservation",
+            "label": "build FlightTicketSystem",
             "type": "shell",
-            "command": "g++",
+            "command": "powershell",
             "args": [
-                "-g",
-                "src/*.cpp",
-                "-I",
-                "include",
-                "-o",
-                "airline_reservation.exe",
-                "-static-libgcc",
-                "-static-libstdc++",
-                "-static"
+                "-NoProfile",
+                "-Command",
+                "if(Test-Path app.o){Remove-Item app.o}; & 'C:/WinLibs/mingw64/bin/windres.exe' -O coff -i res/app.rc -o app.o; & 'C:/WinLibs/mingw64/bin/g++.exe' -g -std=c++17 src/Aircraft.cpp src/AirlineData.cpp src/AirlineReservationSystem.cpp src/Airport.cpp src/Crew.cpp src/DataLoader.cpp src/Flight.cpp src/FlightCalculator.cpp src/FlightPlan.cpp src/Order.cpp src/OrderManager.cpp src/Passenger.cpp src/PassengerUI.cpp src/Reservation.cpp src/Seat.cpp src/main.cpp app.o -I include -o FlightTicketSystem.exe -mwindows -static -static-libgcc -static-libstdc++ -lwinpthread -lcomctl32 -lgdi32 -luser32"
             ],
             "group": {
                 "kind": "build",
                 "isDefault": true
             },
             "presentation": {
-                "echo": true,
+                "reveal": "always"
+            }
+        },
+        {
+            "label": "run FlightTicketSystem",
+            "type": "shell",
+            "command": "powershell",
+            "args": [
+                "-NoProfile",
+                "-Command",
+                "$env:Path='C:/WinLibs/mingw64/bin;'+$env:Path; ./FlightTicketSystem.exe"
+            ],
+            "group": {
+                "kind": "test",
+                "isDefault": true
+            },
+            "presentation": {
                 "reveal": "always",
-                "focus": false,
-                "panel": "shared",
-                "showReuseMessage": true,
-                "clear": false
+                "panel": "dedicated"
+            }
+        },
+        {
+            "label": "package FlightTicketSystem.zip",
+            "type": "shell",
+            "command": "powershell",
+            "args": [
+                "-NoProfile",
+                "-ExecutionPolicy",
+                "Bypass",
+                "-File",
+                "./scripts/make_release.ps1"
+            ],
+            "group": {
+                "kind": "build",
+                "isDefault": false
+            },
+            "presentation": {
+                "reveal": "always",
+                "panel": "dedicated"
             }
         }
     ]
