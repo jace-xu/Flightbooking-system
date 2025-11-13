@@ -4,28 +4,24 @@
 
 这是一个功能完整的航空订票管理系统，支持乘客订票、支付、值机以及管理员的航班管理功能。
 
-**最新更新：** 现已支持图形用户界面(GUI)！乘客可以通过友好的Windows图形界面进行操作。
-
 ## 快速开始
 
-### 编译方法1：使用VS Code
+### 编译（VS Code 任务，生成带图标的 FlightTicketSystem.exe）
 1. 打开项目文件夹
-2. 按 `Ctrl+Shift+B` 运行默认构建任务
-
-### 编译方法2：使用批处理文件
-双击运行 `build.bat`
-
-### 编译方法3：手动编译
-```bash
-g++ -g src/*.cpp -I include -o airline_reservation.exe -lcomctl32 -lgdi32 -luser32 -static-libgcc -static-libstdc++ -static
-```
+2. 按 `Ctrl+Shift+B` 运行默认构建任务（自动 windres 编译 `res/app.rc` → 链接生成 `FlightTicketSystem.exe`，嵌入 `test/icon.ico` 图标，静态链接）
 
 ### 运行程序
-1. 双击 `airline_reservation.exe`
-2. 在控制台选择模式：
+1. 双击 `FlightTicketSystem.exe`（或运行 VS Code 任务：`run FlightTicketSystem`）
+2. 在启动选择界面选择模式：
    - 输入 `1` - 乘客系统（图形界面）
    - 输入 `2` - 管理员系统（命令行）
    - 输入 `0` - 退出
+
+提示：运行时需保证 `data/` 目录与可执行文件同级（CSV 数据依赖）。
+
+### 示例查询
+- 既有直飞也有联程的示例数据已包含在 `data/flights.csv`。
+- 可试：`PEK → LAX`，日期如 `2025-11-15`（示例可能包含 `PEK→PVG→LAX` 联程）。
 
 ## 管理员账号
 
@@ -36,7 +32,7 @@ g++ -g src/*.cpp -I include -o airline_reservation.exe -lcomctl32 -lgdi32 -luser
 
 ### 乘客系统 (GUI)
 - 注册/登录
-- 搜索航班（支持直飞和转机）
+- 搜索航班（支持直飞和转机；首段按所选日期匹配，后续段自动按衔接推断日期）
 - 预订机票
 - 在线支付
 - 办理值机选座
@@ -70,7 +66,7 @@ g++ -g src/*.cpp -I include -o airline_reservation.exe -lcomctl32 -lgdi32 -luser
 ## 项目结构
 
 ```
-Filghtbooking_v3/
+Filghtbooking_v6/
 ├── include/              # 头文件
 │   ├── Aircraft.h
 │   ├── AirlineData.h
@@ -96,7 +92,13 @@ Filghtbooking_v3/
 ├── update_reports/       # 更新说明文档
 │   ├── GUI_UPDATE.md
 │   └── GUI_TEST_GUIDE.md
-├── build.bat            # 编译脚本
+├── res/                  # 资源（应用图标等），`app.rc` 会被编译为 app.o 链接入 EXE
+├── scripts/
+│   └── make_release.ps1  # 打包脚本：生成 dist/ 与 release/*.zip
+├── .vscode/
+│   └── tasks.json        # VS Code 任务（构建/运行/打包）
+├── dist/                 # 打包产物目录（脚本生成）
+├── release/              # 最终压缩包（脚本生成）
 └── README.md            # 本文件
 ```
 
@@ -104,15 +106,45 @@ Filghtbooking_v3/
 
 - **数据结构：** 使用哈希表、二叉搜索树、优先队列、图等数据结构
 - **算法：** Dijkstra最短路径算法用于转机航班搜索
-- **GUI：** Win32 API原生Windows界面
+- **GUI：** Win32 API 原生 Windows 界面
 - **数据持久化：** CSV文件存储
-- **静态链接：** 生成独立的可执行文件
+- **静态链接：** 生成尽量独立的可执行文件（仍需携带 data/ 目录）
 
-## 更多文档
+## 打包
 
-详细的功能说明和测试指南请查看：
-- [GUI更新说明](update_reports/GUI_UPDATE.md)
-- [GUI测试指南](update_reports/GUI_TEST_GUIDE.md)
+有两种方式打包为 Zip：
+
+- VS Code 任务：在命令面板执行 `package FlightTicketSystem.zip`
+- 直接 PowerShell（项目根目录）：
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\make_release.ps1
+```
+
+可自定义压缩包名（示例去空格）：
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\make_release.ps1 -OutName "FlightTicketSystem"
+```
+
+产物：`release/<OutName>.zip`，包含 `FlightTicketSystem.exe`、`data/`、源码、资源与 VS Code 配置。
+
+### 手动编译（备选，PowerShell）
+如无需资源文件，可快速编译简化版：
+
+```powershell
+"C:/WinLibs/mingw64/bin/g++.exe" -g -std=c++17 ^
+ src/Aircraft.cpp src/AirlineData.cpp src/AirlineReservationSystem.cpp src/Airport.cpp src/Crew.cpp src/DataLoader.cpp ^
+ src/Flight.cpp src/FlightCalculator.cpp src/FlightPlan.cpp src/Order.cpp src/OrderManager.cpp src/Passenger.cpp ^
+ src/PassengerUI.cpp src/Reservation.cpp src/Seat.cpp src/main.cpp -I include -o airline_reservation.exe ^
+ -mwindows -static -static-libgcc -static-libstdc++ -lwinpthread -lcomctl32 -lgdi32 -luser32
+```
+
+## 常见问题
+
+- 运行空白/找不到数据：请确认 `data/` 目录与 EXE 在同级目录。
+- IntelliSense 报头文件不一致：如果你看到“找不到成员/未定义标识符”等，而编译正常，
+   可能是 `dist/include` 的旧头文件与 `include` 冲突。把 VS Code 的 includePath 调整为优先 `include/`，或同步更新 `dist/include`。
 
 ## 系统要求
 
@@ -127,5 +159,5 @@ Filghtbooking_v3/
 
 ---
 
-**版本：** v3.0 (GUI Update)  
-**最后更新：** 2025-11-11
+**版本：** v3.1 (GUI Polish & Connecting Flights)  
+**最后更新：** 2025-11-12

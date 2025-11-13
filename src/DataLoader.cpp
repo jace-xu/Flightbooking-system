@@ -261,18 +261,32 @@ bool DataLoader::loadCrewMembers(const std::string& filename, std::vector<Crew*>
         
         std::vector<std::string> fields = parseCSVLine(line);
         
-        // CSV格式: id,name,role,qualifications
+        // 支持两种格式:
+        // 旧格式: id,name,role,qualifications
+        // 新格式: id,name,role,lastAssigned,qualifications
         if (fields.size() >= 4) {
             std::string id = fields[0];
             std::string name = fields[1];
             std::string roleStr = fields[2];
-            std::string qualificationsStr = fields[3];
+            long long lastAssignedVal = 0;
+            std::string qualificationsStr;
+            if (fields.size() >= 5) {
+                // 新格式
+                try { lastAssignedVal = std::stoll(fields[3]); } catch(...) { lastAssignedVal = 0; }
+                qualificationsStr = fields[4];
+            } else {
+                // 旧格式
+                qualificationsStr = fields[3];
+            }
             
             // 解析角色
             CrewRole role = (roleStr == "PILOT") ? CrewRole::PILOT : CrewRole::CABIN_CREW;
             
             // 创建机组成员
             Crew* crew = new Crew(id, name, role);
+            if (lastAssignedVal > 0) {
+                crew->setLastAssigned(static_cast<std::time_t>(lastAssignedVal));
+            }
             
             // 解析并添加资质(用逗号分隔)
             std::stringstream ss(qualificationsStr);
@@ -382,14 +396,15 @@ bool DataLoader::saveCrewMembers(const std::string& filename, const std::vector<
         return false;
     }
     
-    // 写入标题行
-    file << "id,name,role,qualifications\n";
+    // 写入标题行（新格式，包含 lastAssigned）
+    file << "id,name,role,lastAssigned,qualifications\n";
     
     // 写入每个机组成员
     for (const auto& crew : crewMembers) {
-        file << crew->getId() << ","
-             << crew->getName() << ","
-             << (crew->getRole() == CrewRole::PILOT ? "PILOT" : "CABIN_CREW") << ",";
+       file << crew->getId() << ","
+           << crew->getName() << ","
+           << (crew->getRole() == CrewRole::PILOT ? "PILOT" : "CABIN_CREW") << ","
+           << static_cast<long long>(crew->getLastAssigned()) << ",";
         
         // 写入资质列表
         const auto& qualifications = crew->getQualifications();

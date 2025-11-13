@@ -94,9 +94,13 @@ public:
     double quotePrice(const std::string& flightNumber, const std::string& flightDate, SeatType seatType);
     // 精确价格拆分（基础价+折扣率+折扣额+最终价）；找不到航班返回 base/final 为负
     PriceBreakdown getPriceBreakdown(const std::string& flightNumber, const std::string& flightDate, SeatType seatType);
+    // 供 UI 演示：为当前登录乘客添加候补条目（若航班与日期匹配）。成功返回 true
+    bool addToWaitlistForCurrent(const std::string& flightNumber, const std::string& flightDate, SeatType seatType);
     
     // 航班信息
     Flight* getFlightByNumber(const std::string& flightNumber);
+    // 按航班号+日期精确获取航班（当同一航班号存在多天时，避免 UI 选择错实例）
+    Flight* getFlightByNumberAndDate(const std::string& flightNumber, const std::string& flightDate);
     std::vector<Flight*> getAllFlights() const { return flights; }
     
     // 管理员验证
@@ -113,6 +117,9 @@ private:
     std::vector<Airport*> airports;   // 机场列表
     std::vector<Aircraft*> aircrafts; // 飞机列表
     std::vector<Flight*> flights;     // 航班列表
+    // 辅助索引: 按出发机场代码排序的航班指针数组，用于加速按出发地的查找（用于二分查找）
+    std::vector<Flight*> flightsByOrigin;
+    bool flightsByOriginIndexValid = false;
     std::vector<Crew*> crewMembers;   // 机组成员列表
     std::vector<Passenger*> passengers; // 乘客列表
     std::unordered_map<std::string, Reservation*> reservations; // 预订信息 (哈希表)
@@ -121,6 +128,10 @@ private:
     std::unordered_map<std::string, std::vector<Flight*>> flightGraph; // 航班图
     OrderManager orderManager; // 订单管理器
     Passenger* currentPassenger; // 当前登录的乘客
+    // 预处理: 飞机型号 -> 有资质的机长列表 (用于快速选择最近空闲的机长)
+    std::unordered_map<std::string, std::vector<Crew*>> pilotsByAircraftType;
+    // 预处理: 飞机型号 -> 有资质的乘务员列表 (用于快速选择最近空闲的乘务员)
+    std::unordered_map<std::string, std::vector<Crew*>> cabinCrewByAircraftType;
 
     // 初始化数据
     void initializeData();
@@ -208,6 +219,8 @@ private:
     void viewWaitlist(); // 查看候补队列（管理员功能）
     void saveWaitlistToCSV(const std::string& filename); // 保存候补队列到CSV
     void loadWaitlistFromCSV(const std::string& filename); // 从CSV加载候补队列
+    // 构建/维护按出发机场排序的索引（用于二分查找）
+    void buildFlightsByOriginIndex();
     
     // 数据保存函数
     void saveAllData();

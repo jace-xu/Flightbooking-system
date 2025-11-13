@@ -10,6 +10,9 @@
 // For SeatType value storage
 #include "Seat.h"
 
+// 前向声明，避免头文件循环
+class Order;
+
 // 乘客UI类 - 使用Win32 API创建图形界面
 class PassengerUI {
 public:
@@ -29,8 +32,9 @@ private:
     HWND hwndMain;
     HWND hwndLoginButton;
     HWND hwndRegisterButton;
-    HWND hwndPassportEdit;
-    HWND hwndNameEdit;
+        HWND hwndPassportEdit;
+        HWND hwndNameEdit;
+        HWND hwndPasswordEdit;
     
     // 控件ID定义
     static const int ID_BTN_LOGIN = 101;
@@ -43,6 +47,7 @@ private:
     static const int ID_BTN_CANCEL = 108;
     static const int ID_BTN_PROFILE = 109;
     static const int ID_BTN_BACK_TO_MENU = 110; // Back button used across screens
+    static const int ID_BTN_BACK_TO_SELECTION = 114; // Back to system selection (mode chooser)
     static const int ID_BTN_VIEW_DETAILS = 111; // View details of selected order
     static const int ID_BTN_LOAD_SEGMENTS = 112; // Generate per-segment seat inputs for connecting flights
     static const int ID_BTN_OPEN_MAP = 113; // Open seat map for direct flight
@@ -56,8 +61,9 @@ private:
     static const int ID_BTN_CABIN_BUSINESS = 5002;
     static const int ID_BTN_CABIN_PREM = 5003;
     static const int ID_BTN_CABIN_ECO = 5004;
-    static const int ID_EDIT_PASSPORT = 201;
-    static const int ID_EDIT_NAME = 202;
+        static const int ID_EDIT_PASSPORT = 201;
+        static const int ID_EDIT_NAME = 202;
+        static const int ID_EDIT_PASSWORD = 1005;
     static const int ID_EDIT_ORIGIN = 203;
     static const int ID_EDIT_DEST = 204;
     static const int ID_EDIT_DATE = 205;
@@ -108,6 +114,13 @@ private:
     std::vector<std::string> currentSegFlights_;
     std::string currentSegOrder_;
     std::string currentSegDate_;
+    // 每段对应的日期（根据订单+系统航班推断），与 currentSegFlights_ 一一对应
+    std::vector<std::string> currentSegDates_;
+
+    // 解析并填充 currentSegDates_：基于订单的第一段日期与系统航班时刻，推断每段的实际日期
+    void computeSegmentDatesFromOrder(Order* order);
+    // 工具：将 HH:MM 或 HH:MM+1 解析为分钟与天偏移
+    static void parseTimeWithDayOffset(const std::string& t, int& minutesOut, int& dayOffsetOut);
 
     // Seat map transient state
     HWND seatMapWindow_ = nullptr;
@@ -125,6 +138,11 @@ private:
     HWND segDialogWindow_ = nullptr;
     std::vector<HWND> segDialogEdits_;
     std::vector<std::string> pendingSegSeats_;
+
+    // Cache of last connecting routes from the most recent search so list items can reference them
+    std::vector<ConnectingFlightRoute> lastConnectingRoutes_;
+    // Cache of last direct-flight search results (pointers owned by system)
+    std::vector<Flight*> lastSearchFlights_;
 
     // Cabin selection dialog transient state
     HWND cabinDlgWindow_ = nullptr;

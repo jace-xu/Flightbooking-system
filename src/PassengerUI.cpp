@@ -4,12 +4,17 @@
 #include <vector>
 #include <commctrl.h>
 #include <sstream>
+#include <algorithm>
 #include <string>
+#include <ctime>
 
 #pragma comment(lib, "comctl32.lib")
 
 // 全局实例指针，用于在窗口过程中访�?
 static PassengerUI* g_pUI = nullptr;
+
+// 前置声明：文件内使用的日期辅助函数
+static std::string addDaysSimple(const std::string& date, int days);
 
 PassengerUI::PassengerUI(AirlineReservationSystem* system) 
     : system(system), hwndMain(nullptr) {
@@ -20,6 +25,7 @@ PassengerUI::~PassengerUI() {
     if (hwndMain) {
         DestroyWindow(hwndMain);
     }
+
 }
 
 void PassengerUI::show() {
@@ -59,7 +65,7 @@ bool PassengerUI::createMainWindow() {
         CLASS_NAME,
         "Airline Reservation System - Passenger",
         WS_OVERLAPPEDWINDOW,
-        CW_USEDEFAULT, CW_USEDEFAULT, 800, 600,
+        CW_USEDEFAULT, CW_USEDEFAULT, 800, 660,
         NULL,
         NULL,
         GetModuleHandle(NULL),
@@ -70,6 +76,16 @@ bool PassengerUI::createMainWindow() {
         return false;
     }
     
+    // 居中 Passenger 主窗口
+    {
+        RECT rc; GetWindowRect(hwndMain, &rc);
+        int winW = rc.right - rc.left; int winH = rc.bottom - rc.top;
+        int scrW = GetSystemMetrics(SM_CXSCREEN); int scrH = GetSystemMetrics(SM_CYSCREEN);
+        int posX = (scrW - winW) / 2; int posY = (scrH - winH) / 2;
+        MoveWindow(hwndMain, posX, posY, winW, winH, FALSE);
+    }
+
+
     // 显示登录界面
     showLoginScreen();
     
@@ -91,8 +107,8 @@ void PassengerUI::showLoginScreen() {
         200, 150, 150, 25,
         hwndMain, NULL, NULL, NULL);
     
-    // 护照号输入框
-    hwndPassportEdit = CreateWindow("EDIT", "",
+    // 护照号输入框 (预填一个现有演示账号，如 G12345678)
+    hwndPassportEdit = CreateWindow("EDIT", "G12345678",
         WS_VISIBLE | WS_CHILD | WS_BORDER | ES_AUTOHSCROLL,
         350, 150, 250, 25,
         hwndMain, (HMENU)ID_EDIT_PASSPORT, NULL, NULL);
@@ -103,23 +119,37 @@ void PassengerUI::showLoginScreen() {
         200, 200, 150, 25,
         hwndMain, NULL, NULL, NULL);
     
-    // 姓名输入�?
-    hwndNameEdit = CreateWindow("EDIT", "",
+    // 姓名输入框 (注册演示预填同护照对应姓名 Zhang Wei)
+    hwndNameEdit = CreateWindow("EDIT", "Zhang Wei",
         WS_VISIBLE | WS_CHILD | WS_BORDER | ES_AUTOHSCROLL,
         350, 200, 250, 25,
         hwndMain, (HMENU)ID_EDIT_NAME, NULL, NULL);
-    
+
     // 登录按钮
     hwndLoginButton = CreateWindow("BUTTON", "Login",
         WS_VISIBLE | WS_CHILD | BS_DEFPUSHBUTTON,
         250, 280, 120, 40,
         hwndMain, (HMENU)ID_BTN_LOGIN, NULL, NULL);
-    
+
     // 注册按钮
     hwndRegisterButton = CreateWindow("BUTTON", "Register",
         WS_VISIBLE | WS_CHILD,
         400, 280, 120, 40,
         hwndMain, (HMENU)ID_BTN_REGISTER, NULL, NULL);
+
+    // 返回选择界面按钮（放在登录/注册下面）
+    CreateWindow("BUTTON", "Back to Selection",
+        WS_VISIBLE | WS_CHILD,
+        325, 330, 160, 32,
+        hwndMain, (HMENU)ID_BTN_BACK_TO_SELECTION, NULL, NULL);
+    // 统一三按钮为等宽居中纵向排列
+    int btnW = 200, btnH = 40, gap = 10;
+    int centerX = (800 - btnW) / 2;
+    if (hwndLoginButton) SetWindowPos(hwndLoginButton, NULL, centerX, 280, btnW, btnH, SWP_NOZORDER);
+    if (hwndRegisterButton) SetWindowPos(hwndRegisterButton, NULL, centerX, 330, btnW, btnH, SWP_NOZORDER);
+    HWND hBackSel = GetDlgItem(hwndMain, ID_BTN_BACK_TO_SELECTION);
+    if (hBackSel) SetWindowPos(hBackSel, NULL, centerX, 380, btnW, btnH, SWP_NOZORDER);
+    // 已移除自定义字体，使用系统默认字体
 }
 
 void PassengerUI::showMainMenu() {
@@ -184,6 +214,15 @@ void PassengerUI::showMainMenu() {
         WS_VISIBLE | WS_CHILD,
         xPos, yPos, btnWidth, btnHeight,
         hwndMain, (HMENU)ID_BTN_CANCEL, NULL, NULL);
+    yPos += btnHeight + spacing;
+
+    // 返回选择界面按钮（底部对齐，和其它按钮同宽居中）
+    CreateWindow("BUTTON", "Back to Selection",
+        WS_VISIBLE | WS_CHILD,
+        xPos, yPos, btnWidth, btnHeight,
+        hwndMain, (HMENU)ID_BTN_BACK_TO_SELECTION, NULL, NULL);
+    
+    // 使用系统默认字体，无需额外处理
 }
 
 void PassengerUI::showSearchScreen() {
@@ -201,7 +240,8 @@ void PassengerUI::showSearchScreen() {
         100, 100, 150, 25,
         hwndMain, NULL, NULL, NULL);
     
-    HWND hwndOrigin = CreateWindow("EDIT", "",
+    // 预填示例：常用城市三字码
+    HWND hwndOrigin = CreateWindow("EDIT", "PEK",
         WS_VISIBLE | WS_CHILD | WS_BORDER | ES_AUTOHSCROLL,
         250, 100, 150, 25,
         hwndMain, (HMENU)ID_EDIT_ORIGIN, NULL, NULL);
@@ -212,7 +252,8 @@ void PassengerUI::showSearchScreen() {
         100, 140, 150, 25,
         hwndMain, NULL, NULL, NULL);
     
-    HWND hwndDest = CreateWindow("EDIT", "",
+    // 预填示例：目标城市三字码
+    HWND hwndDest = CreateWindow("EDIT", "LAX",
         WS_VISIBLE | WS_CHILD | WS_BORDER | ES_AUTOHSCROLL,
         250, 140, 150, 25,
         hwndMain, (HMENU)ID_EDIT_DEST, NULL, NULL);
@@ -223,22 +264,17 @@ void PassengerUI::showSearchScreen() {
         100, 180, 150, 25,
         hwndMain, NULL, NULL, NULL);
     
+    // 预填示例：未来日期
     HWND hwndDate = CreateWindow("EDIT", "2025-11-15",
         WS_VISIBLE | WS_CHILD | WS_BORDER | ES_AUTOHSCROLL,
         250, 180, 150, 25,
         hwndMain, (HMENU)ID_EDIT_DATE, NULL, NULL);
     
-    // 搜索按钮
+    // 搜索按钮（单一入口，包含直飞与联程结果）
     CreateWindow("BUTTON", "Search",
         WS_VISIBLE | WS_CHILD | BS_DEFPUSHBUTTON,
-        450, 140, 100, 40,
+        450, 120, 100, 40,
         hwndMain, (HMENU)ID_BTN_SEARCH, NULL, NULL);
-
-    // 转机搜索按钮
-    CreateWindow("BUTTON", "Search Connecting",
-        WS_VISIBLE | WS_CHILD,
-        450, 100, 140, 30,
-        hwndMain, (HMENU)ID_BTN_CONNECTING_SEARCH, NULL, NULL);
     
     // 航班列表
     HWND hwndList = CreateWindow(WC_LISTVIEW, "",
@@ -284,23 +320,17 @@ void PassengerUI::showSearchScreen() {
     lvc.pszText = (LPSTR)"Cabins";
     ListView_InsertColumn(hwndList, 7, &lvc);
     
-    // 预订按钮
-    CreateWindow("BUTTON", "Book Selected Flight",
-        WS_VISIBLE | WS_CHILD,
-        300, 510, 200, 40,
-        hwndMain, (HMENU)ID_BTN_BOOK, NULL, NULL);
-
-    // 预订转机路线按钮
-    CreateWindow("BUTTON", "Book Selected Route",
-        WS_VISIBLE | WS_CHILD,
-        50, 510, 200, 40,
-        hwndMain, (HMENU)ID_BTN_CONNECTING_BOOK, NULL, NULL);
-
-    // 返回按钮
-    CreateWindow("BUTTON", "Back to Menu",
-        WS_VISIBLE | WS_CHILD,
-        550, 510, 150, 40,
-        hwndMain, (HMENU)ID_BTN_BACK_TO_MENU, NULL, NULL);
+    // 预订与返回按钮：等宽对称
+    CreateWindow("BUTTON", "Book Selected", WS_VISIBLE | WS_CHILD,
+        300, 510, 200, 40, hwndMain, (HMENU)ID_BTN_BOOK, NULL, NULL);
+    CreateWindow("BUTTON", "Back to Menu", WS_VISIBLE | WS_CHILD,
+        550, 510, 150, 40, hwndMain, (HMENU)ID_BTN_BACK_TO_MENU, NULL, NULL);
+    int w = 180, space = 40; int leftX = (800 - (2*w + space)) / 2;
+    HWND hBook = GetDlgItem(hwndMain, ID_BTN_BOOK);
+    HWND hBackMenu = GetDlgItem(hwndMain, ID_BTN_BACK_TO_MENU);
+    if (hBook) MoveWindow(hBook, leftX, 510, w, 40, TRUE);
+    if (hBackMenu) MoveWindow(hBackMenu, leftX + w + space, 510, w, 40, TRUE);
+    // 使用系统默认字体
 }
 
 void PassengerUI::clearWindow() {
@@ -329,9 +359,56 @@ void PassengerUI::setEditText(HWND hwndEdit, const std::string& text) {
     SetWindowText(hwndEdit, text.c_str());
 }
 
-void PassengerUI::showMessage(const std::string& message, const std::string& title) {
-    MessageBox(hwndMain, message.c_str(), title.c_str(), MB_OK | MB_ICONINFORMATION);
+// 使用 CBT Hook 修改标准 MessageBox 的按钮文字，保持系统原生外观
+namespace {
+    static HHOOK g_hCbtHook = NULL;
+    static const char* g_btnPrimary = nullptr;  // 用于 IDOK/IDYES
+    static const char* g_btnSecondary = nullptr; // 用于 IDNO/IDCANCEL
+
+    LRESULT CALLBACK CbtProc(int nCode, WPARAM wParam, LPARAM lParam) {
+        if (nCode == HCBT_ACTIVATE) {
+            HWND hDlg = (HWND)wParam;
+            if (g_btnPrimary) {
+                HWND hOk = GetDlgItem(hDlg, IDOK);
+                if (hOk) SetWindowText(hOk, g_btnPrimary);
+                HWND hYes = GetDlgItem(hDlg, IDYES);
+                if (hYes) SetWindowText(hYes, g_btnPrimary);
+            }
+            if (g_btnSecondary) {
+                HWND hNo = GetDlgItem(hDlg, IDNO);
+                if (hNo) SetWindowText(hNo, g_btnSecondary);
+                HWND hCancel = GetDlgItem(hDlg, IDCANCEL);
+                if (hCancel) SetWindowText(hCancel, g_btnSecondary);
+            }
+        }
+        return CallNextHookEx(g_hCbtHook, nCode, wParam, lParam);
+    }
+
+    int ShowMessageBoxWithButtons(HWND parent, const std::string& title, const std::string& message, UINT uType, const char* primaryText, const char* secondaryText) {
+        g_btnPrimary = primaryText;
+        g_btnSecondary = secondaryText;
+        g_hCbtHook = SetWindowsHookEx(WH_CBT, CbtProc, NULL, GetCurrentThreadId());
+        int r = MessageBox(parent, message.c_str(), title.c_str(), uType);
+        if (g_hCbtHook) { UnhookWindowsHookEx(g_hCbtHook); g_hCbtHook = NULL; }
+        g_btnPrimary = g_btnSecondary = nullptr;
+        return r;
+    }
+
+    // 统一接口：单按钮 Confirm
+    int ShowConfirmDialog(HWND parent, const std::string& title, const std::string& message) {
+        return ShowMessageBoxWithButtons(parent, title, message, MB_OK | MB_ICONINFORMATION, "Confirm", nullptr);
+    }
+    // 统一接口：Confirm / Cancel
+    int ShowConfirmCancelDialog(HWND parent, const std::string& title, const std::string& message) {
+        return ShowMessageBoxWithButtons(parent, title, message, MB_YESNO | MB_ICONINFORMATION, "Confirm", "Cancel");
+    }
 }
+
+void PassengerUI::showMessage(const std::string& message, const std::string& title) {
+    (void)ShowConfirmDialog(hwndMain, title, message);
+}
+
+// 已移除字体应用函数，保持系统默认外观
 
 void PassengerUI::handleLogin() {
     std::string passport = getEditText(hwndPassportEdit);
@@ -386,51 +463,81 @@ void PassengerUI::handleSearch() {
     std::string origin = getEditText(hwndOrigin);
     std::string dest = getEditText(hwndDest);
     std::string date = getEditText(hwndDate);
-    
+
     if (origin.empty() || dest.empty() || date.empty()) {
         showMessage("Please fill in all search fields!", "Error");
         return;
     }
-    
-    // 搜索航班
-    std::vector<Flight*> flights = system->searchFlights(origin, dest, date);
-    
-    // 显示结果
+
+    // 统一日期格式为 YYYY/MM/DD
+    auto normalizeDate = [](const std::string& d) -> std::string {
+        if (d.find('-') != std::string::npos) {
+            // 支持 YYYY-MM-DD 转 YYYY/MM/DD
+            std::string nd = d;
+            std::replace(nd.begin(), nd.end(), '-', '/');
+            return nd;
+        }
+        return d;
+    };
+    std::string dateNorm = normalizeDate(date);
+
+    // 搜索航班（直飞 + 联程），并将结果合并显示在同一列表中
+    std::vector<Flight*> flights = system->searchFlights(origin, dest, dateNorm);
+    auto routes = system->searchConnectingFlightsUI(origin, dest, dateNorm);
+
+    // 过滤：只保留真正的“联程”（>=2段），且第一段日期为搜索日期
+    std::vector<ConnectingFlightRoute> routesFiltered;
+    routesFiltered.reserve(routes.size());
+    for (const auto& r : routes) {
+        if (r.flights.size() < 2) continue; // 跳过单段（避免把直达当联程）
+        if (normalizeDate(r.flights.front()->getFlightDate()) != dateNorm) continue; // 首段需匹配搜索日
+        routesFiltered.push_back(r);
+    }
+
+    // 缓存以便后续 Book 操作引用
+    lastSearchFlights_.clear();
+    lastConnectingRoutes_.clear();
+    lastSearchFlights_ = flights;
+    lastConnectingRoutes_ = routesFiltered;
+
+    // 显示结果（直飞条目先列出，随后列出联程路线）
     HWND hwndList = GetDlgItem(hwndMain, ID_LIST_FLIGHTS);
     if (hwndList) {
         ListView_DeleteAllItems(hwndList);
-        
-        if (flights.empty()) {
-            showMessage("No flights found for the selected route and date.", "Search Result");
+
+        if (flights.empty() && routes.empty()) {
+            showMessage("No flights (direct or connecting) found for the selected route and date.", "Search Result");
             return;
         }
-        
-        // 添加航班到列表并填充扩展列 (Min Price, Cabins)
+
+        int row = 0;
+        // 直飞航班
         for (size_t i = 0; i < flights.size(); ++i) {
             Flight* flight = flights[i];
-            
+
             LVITEM lvi = {};
-            lvi.mask = LVIF_TEXT;
-            lvi.iItem = i;
-            
+            lvi.mask = LVIF_TEXT | LVIF_PARAM;
+            lvi.iItem = row;
+            lvi.lParam = (LPARAM)((int)i + 1); // 正数 => 直飞, index = lParam-1
+
             // 航班号
             lvi.pszText = const_cast<LPSTR>(flight->getFlightNumber().c_str());
             ListView_InsertItem(hwndList, &lvi);
-            
+
             // 出发地
-            ListView_SetItemText(hwndList, i, 1, const_cast<LPSTR>(flight->getOrigin().c_str()));
-            
+            ListView_SetItemText(hwndList, row, 1, const_cast<LPSTR>(flight->getOrigin().c_str()));
+
             // 目的地
-            ListView_SetItemText(hwndList, i, 2, const_cast<LPSTR>(flight->getDestination().c_str()));
-            
+            ListView_SetItemText(hwndList, row, 2, const_cast<LPSTR>(flight->getDestination().c_str()));
+
             // 出发时间
-            ListView_SetItemText(hwndList, i, 3, const_cast<LPSTR>(flight->getDepartureTime().c_str()));
-            
+            ListView_SetItemText(hwndList, row, 3, const_cast<LPSTR>(flight->getDepartureTime().c_str()));
+
             // 到达时间
-            ListView_SetItemText(hwndList, i, 4, const_cast<LPSTR>(flight->getArrivalTime().c_str()));
-            
+            ListView_SetItemText(hwndList, row, 4, const_cast<LPSTR>(flight->getArrivalTime().c_str()));
+
             // 日期
-            ListView_SetItemText(hwndList, i, 5, const_cast<LPSTR>(flight->getFlightDate().c_str()));
+            ListView_SetItemText(hwndList, row, 5, const_cast<LPSTR>(flight->getFlightDate().c_str()));
 
             // 计算最低价格 (对该机型存在的各舱位取最小最终价；未登录显示 N/A)
             std::string minPriceStr = (system->getCurrentPassenger()) ? "" : "N/A";
@@ -454,7 +561,7 @@ void PassengerUI::handleSearch() {
                     minPriceStr = "-"; // 航班或价格不可用
                 }
             }
-            ListView_SetItemText(hwndList, i, 6, const_cast<LPSTR>(minPriceStr.c_str()));
+            ListView_SetItemText(hwndList, row, 6, const_cast<LPSTR>(minPriceStr.c_str()));
 
             // 构建 Cabins 字符串 (按 F/B/P/E 顺序, 有则列出缩写; 无则留空)
             std::string cabinsStr;
@@ -474,114 +581,64 @@ void PassengerUI::handleSearch() {
                 }
             }
             if (cabinsStr.empty()) cabinsStr = "-"; // 未配置
-            ListView_SetItemText(hwndList, i, 7, const_cast<LPSTR>(cabinsStr.c_str()));
+            ListView_SetItemText(hwndList, row, 7, const_cast<LPSTR>(cabinsStr.c_str()));
+
+            row++;
         }
-        
-        showMessage("Found " + std::to_string(flights.size()) + " flight(s).", "Search Result");
+
+        // 联程路线：在列表中附加为行，标记为负 lParam
+        for (size_t j = 0; j < routesFiltered.size(); ++j) {
+            const auto& r = routesFiltered[j];
+
+            LVITEM lvi = {};
+            lvi.mask = LVIF_TEXT | LVIF_PARAM;
+            lvi.iItem = row;
+            lvi.lParam = (LPARAM)(-((int)j + 1)); // 负数 => 联程路线, index = -(lParam)-1
+
+            // 将航班号列显示为合并的航班串，例如 "AA100 > BB200"
+            std::string flightsConc;
+            for (size_t k = 0; k < r.flights.size(); ++k) {
+                if (k) flightsConc += " > ";
+                flightsConc += r.flights[k]->getFlightNumber();
+            }
+            lvi.pszText = const_cast<LPSTR>(flightsConc.c_str());
+            ListView_InsertItem(hwndList, &lvi);
+
+            // 起始/结束/时间/日期等显示为首段/末段信息
+            if (!r.flights.empty()) {
+                Flight* ffirst = r.flights.front();
+                Flight* flast = r.flights.back();
+                ListView_SetItemText(hwndList, row, 1, const_cast<LPSTR>(ffirst->getOrigin().c_str()));
+                ListView_SetItemText(hwndList, row, 2, const_cast<LPSTR>(flast->getDestination().c_str()));
+                ListView_SetItemText(hwndList, row, 3, const_cast<LPSTR>(ffirst->getDepartureTime().c_str()));
+                ListView_SetItemText(hwndList, row, 4, const_cast<LPSTR>(flast->getArrivalTime().c_str()));
+                // 使用搜索日期作为路线日期展示
+                ListView_SetItemText(hwndList, row, 5, const_cast<LPSTR>(date.c_str()));
+            }
+
+            // 对联程暂不显示价格/舱位聚合，留空或“-"
+            ListView_SetItemText(hwndList, row, 6, const_cast<LPSTR>(std::string("-").c_str()));
+            ListView_SetItemText(hwndList, row, 7, const_cast<LPSTR>(std::string("-").c_str()));
+
+            row++;
+        }
+
+        showMessage("Found " + std::to_string(flights.size()) + " direct flight(s) and " + std::to_string(routesFiltered.size()) + " connecting route(s).", "Search Result");
     }
 }
 
-// 处理转机搜索
+// 合并的转机搜索入口：现在直接复用普通搜索处理逻辑
 void PassengerUI::handleConnectingSearch() {
-    HWND hwndOrigin = GetDlgItem(hwndMain, ID_EDIT_ORIGIN);
-    HWND hwndDest = GetDlgItem(hwndMain, ID_EDIT_DEST);
-    HWND hwndDate = GetDlgItem(hwndMain, ID_EDIT_DATE);
-    if (!hwndOrigin || !hwndDest || !hwndDate) { showSearchScreen(); return; }
-    std::string origin = getEditText(hwndOrigin);
-    std::string dest = getEditText(hwndDest);
-    std::string date = getEditText(hwndDate);
-    if (origin.empty() || dest.empty() || date.empty()) { showMessage("Fill origin/destination/date first.", "Error"); return; }
-
-    auto routes = system->searchConnectingFlightsUI(origin, dest, date);
-    if (routes.empty()) { showMessage("No connecting routes found.", "Info"); return; }
-
-    // 隐藏直飞列表以防遮挡/焦点问题
-    if (HWND direct = GetDlgItem(hwndMain, ID_LIST_FLIGHTS)) {
-        ShowWindow(direct, SW_HIDE);
-    }
-
-    // 若已有列表，销毁旧的转机列表控件重新创建
-    HWND oldList = GetDlgItem(hwndMain, ID_LIST_CONNECTING);
-    if (oldList) DestroyWindow(oldList);
-
-    HWND hwndList = CreateWindow(WC_LISTVIEW, "",
-        WS_VISIBLE | WS_CHILD | WS_BORDER | LVS_REPORT | LVS_SINGLESEL,
-        50, 240, 700, 250,
-        hwndMain, (HMENU)ID_LIST_CONNECTING, NULL, NULL);
-    ListView_SetExtendedListViewStyle(hwndList, LVS_EX_FULLROWSELECT | LVS_EX_GRIDLINES);
-
-    LVCOLUMN lvc = {}; lvc.mask = LVCF_TEXT | LVCF_WIDTH;
-    lvc.cx = 60;  lvc.pszText = (LPSTR)"#";            ListView_InsertColumn(hwndList, 0, &lvc);
-    lvc.cx = 100; lvc.pszText = (LPSTR)"Segments";     ListView_InsertColumn(hwndList, 1, &lvc);
-    lvc.cx = 110; lvc.pszText = (LPSTR)"Distance(km)"; ListView_InsertColumn(hwndList, 2, &lvc);
-    lvc.cx = 330; lvc.pszText = (LPSTR)"Flights";      ListView_InsertColumn(hwndList, 3, &lvc);
-    lvc.cx = 100; lvc.pszText = (LPSTR)"Layovers";     ListView_InsertColumn(hwndList, 4, &lvc);
-
-    for (size_t i = 0; i < routes.size() && i < 20; ++i) {
-        const auto& r = routes[i];
-        LVITEM it = {}; it.mask = LVIF_TEXT; it.iItem = i; char idxBuf[16]; sprintf(idxBuf, "%zu", i+1); it.pszText = idxBuf; ListView_InsertItem(hwndList, &it);
-        char segBuf[32]; sprintf(segBuf, "%zu", r.flights.size()); ListView_SetItemText(hwndList, i, 1, segBuf);
-        char distBuf[64]; sprintf(distBuf, "%.1f", r.totalDistance); ListView_SetItemText(hwndList, i, 2, distBuf);
-        std::string flightsConc; for (size_t k=0;k<r.flights.size();++k){ if(k) flightsConc += " > "; flightsConc += r.flights[k]->getFlightNumber(); }
-        ListView_SetItemText(hwndList, i, 3, const_cast<LPSTR>(flightsConc.c_str()));
-        std::string layStr; for(size_t k=0;k<r.layoverMinutes.size();++k){ if(k) layStr += "/"; layStr += std::to_string(r.layoverMinutes[k]) + "m"; }
-        if (layStr.empty()) layStr = "-"; ListView_SetItemText(hwndList, i, 4, const_cast<LPSTR>(layStr.c_str()));
-    }
-    showMessage("Found " + std::to_string(routes.size()) + " connecting route(s).", "Connecting Search");
+    // 目前合并搜索逻辑：将转机搜索点击转发到统一的搜索处理函数
+    // 若未来需要区分直飞/联程，可在此加入参数或分支。
+    handleSearch();
 }
 
-// 预订选中转机路线
+// 合并的预订入口：将转机预订转发到统一的单程/预订处理
 void PassengerUI::handleConnectingBook() {
-    if (!system->getCurrentPassenger()) { showMessage("Login first.", "Error"); showLoginScreen(); return; }
-    HWND hwndList = GetDlgItem(hwndMain, ID_LIST_CONNECTING);
-    if (!hwndList) { showMessage("Run connecting search first.", "Error"); return; }
-    int sel = ListView_GetNextItem(hwndList, -1, LVNI_SELECTED);
-    if (sel == -1) { showMessage("Select a route.", "Error"); return; }
-
-    // 单窗口舱位选择（英文按钮）
-    struct CabinOpt { const char* text; SeatType st; int id; } opts[4] = {
-        {"First", SeatType::FIRST_CLASS, ID_BTN_CABIN_FIRST},
-        {"Business", SeatType::BUSINESS_CLASS, ID_BTN_CABIN_BUSINESS},
-        {"PremiumEco", SeatType::PREMIUM_ECONOMY, ID_BTN_CABIN_PREM},
-        {"Economy", SeatType::ECONOMY_CLASS, ID_BTN_CABIN_ECO}
-    };
-    HWND cabinDlg = CreateWindowEx(WS_EX_DLGMODALFRAME, "AirlineReservationPassengerWindow", "Select Cabin",
-        WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU,
-        300, 220, 360, 220,
-        hwndMain, NULL, GetModuleHandle(NULL), NULL);
-    if (!cabinDlg) { showMessage("Cannot open cabin dialog.", "Error"); return; }
-    cabinDlgWindow_ = cabinDlg; cabinPicked_ = false; cabinPickedTypeVal_ = (int)SeatType::ECONOMY_CLASS;
-    CreateWindow("STATIC", "Choose cabin class:", WS_VISIBLE|WS_CHILD,
-        20, 20, 200, 24, cabinDlg, NULL, GetModuleHandle(NULL), NULL);
-    for (int i=0;i<4;++i) {
-        CreateWindow("BUTTON", opts[i].text, WS_VISIBLE|WS_CHILD | BS_PUSHBUTTON,
-            40 + (i%2)*140, 60 + (i/2)*60, 120, 40,
-            cabinDlg, (HMENU)(INT_PTR)opts[i].id, GetModuleHandle(NULL), NULL);
-    }
-    ShowWindow(cabinDlg, SW_SHOW); UpdateWindow(cabinDlg);
-    MSG uiMsg; while (IsWindow(cabinDlg) && GetMessage(&uiMsg, NULL, 0, 0)) {
-        TranslateMessage(&uiMsg); DispatchMessage(&uiMsg);
-        if (!IsWindow(cabinDlg) || cabinPicked_) break;
-    }
-    if (!cabinPicked_) { showMessage("Booking cancelled.", "Info"); return; }
-    SeatType seatType = (SeatType)cabinPickedTypeVal_;
-
-    // 由于列表中只展示路线信息，需要重新生成全部路线再取第 sel 项
-    HWND hwndOrigin = GetDlgItem(hwndMain, ID_EDIT_ORIGIN);
-    HWND hwndDest = GetDlgItem(hwndMain, ID_EDIT_DEST);
-    HWND hwndDate = GetDlgItem(hwndMain, ID_EDIT_DATE);
-    std::string origin = getEditText(hwndOrigin);
-    std::string dest = getEditText(hwndDest);
-    std::string date = getEditText(hwndDate);
-    auto routes = system->searchConnectingFlightsUI(origin, dest, date);
-    if (sel >= (int)routes.size()) { showMessage("Route index invalid (stale list). Please search again.", "Error"); return; }
-    auto route = routes[sel];
-
-    Order* order = system->createConnectingBookingFromRoute(route, seatType);
-    if (!order) { showMessage("Unable to create connecting booking (capacity or cabin mismatch).", "Error"); return; }
-    std::string successMsg = "Connecting booking success!\nOrder: " + order->getOrderNumber() + "\nSegments: " + std::to_string(route.flights.size()) + "\nCabin: " + Order::seatTypeToString(seatType) + "\nPrice: $" + std::to_string(order->getTicketPrice()) + "\nStatus: Pending Payment";
-    showMessage(successMsg, "Booking Success");
-    showMainMenu();
+    // 目前合并预订逻辑：使用与直飞相同的预订流程
+    // 若未来需支持基于路线的联程创建，请在此添加参数或改为调用相应系统接口
+    handleBook();
 }
 
 void PassengerUI::handleBook() {
@@ -591,7 +648,7 @@ void PassengerUI::handleBook() {
         showLoginScreen();
         return;
     }
-    
+
     // 获取选中的航班
     HWND hwndList = GetDlgItem(hwndMain, ID_LIST_FLIGHTS);
     if (!hwndList) {
@@ -599,22 +656,24 @@ void PassengerUI::handleBook() {
         showSearchScreen();
         return;
     }
-    
+
     int selectedIndex = ListView_GetNextItem(hwndList, -1, LVNI_SELECTED);
     if (selectedIndex == -1) {
         showMessage("Please select a flight to book!", "Error");
         return;
     }
-    
-    // 获取选中航班的信息
-    char buffer[256];
-    ListView_GetItemText(hwndList, selectedIndex, 0, buffer, 256);
-    std::string flightNumber = buffer;
-    
-    ListView_GetItemText(hwndList, selectedIndex, 5, buffer, 256);
-    std::string flightDate = buffer;
-    
-    // 单窗口舱位选择：弹出自定义简易对话（使用与主窗口相同类），包含四个英文按钮
+
+    // 读取该行的 lParam（用于区分直飞/联程）
+    LVITEM lvi = {};
+    lvi.mask = LVIF_PARAM;
+    lvi.iItem = selectedIndex;
+    if (!ListView_GetItem(hwndList, &lvi)) {
+        showMessage("Failed to read selected item metadata.", "Error");
+        return;
+    }
+    LPARAM meta = lvi.lParam;
+
+    // 单窗口舱位选择逻辑（复用）
     struct CabinOpt { const char* text; SeatType st; int id; } opts[4] = {
         {"First", SeatType::FIRST_CLASS, ID_BTN_CABIN_FIRST},
         {"Business", SeatType::BUSINESS_CLASS, ID_BTN_CABIN_BUSINESS},
@@ -644,31 +703,52 @@ void PassengerUI::handleBook() {
     if (!cabinPicked_) { showMessage("Booking cancelled.", "Info"); return; }
     SeatType seatType = (SeatType)cabinPickedTypeVal_;
 
-    // 精确价格预览（后端提供价格拆分）
-    auto pb = system->getPriceBreakdown(flightNumber, flightDate, seatType);
-    if (pb.basePrice < 0 || pb.finalPrice < 0) { showMessage("Unable to quote price for this flight.", "Error"); return; }
-    char priceMsg[512];
-    std::snprintf(priceMsg, sizeof(priceMsg),
-        "Cabin: %s\nBase Price: $%.2f\nLoyalty Discount: -$%.2f (%.0f%%)\nFinal Price: $%.2f\n\nProceed with booking?",
-        Order::seatTypeToString(seatType).c_str(), pb.basePrice, pb.discountAmount, pb.discountRate * 100.0, pb.finalPrice);
-    int confirm = MessageBox(hwndMain, priceMsg, "Price Breakdown", MB_YESNO | MB_ICONINFORMATION);
-    if (confirm != IDYES) {
-        showMessage("Booking cancelled.", "Info");
-        return;
-    }
-    
-    // 创建订单（若仓位满会返回空并加入候补）
-    Order* order = system->createBooking(flightNumber, flightDate, seatType);
-    
-    if (order) {
-        std::string orderMsg = "Booking successful!\nOrder Number: " + order->getOrderNumber() + 
-                              "\nTicket Price: $" + std::to_string(order->getTicketPrice()) +
-                              "\n\nPlease proceed to payment.";
-        showMessage(orderMsg, "Booking Success");
-        showMainMenu();
+    if (meta > 0) {
+        // 直飞：meta = index+1
+        int idx = (int)meta - 1;
+        if (idx < 0 || idx >= (int)lastSearchFlights_.size()) { showMessage("Selected flight data stale. Please search again.", "Error"); return; }
+        Flight* flight = lastSearchFlights_[idx];
+        if (!flight) { showMessage("Flight not found.", "Error"); return; }
+
+        std::string flightNumber = flight->getFlightNumber();
+        std::string flightDate = flight->getFlightDate();
+
+        // 精确价格预览（后端提供价格拆分）
+        auto pb = system->getPriceBreakdown(flightNumber, flightDate, seatType);
+        if (pb.basePrice < 0 || pb.finalPrice < 0) { showMessage("Unable to quote price for this flight.", "Error"); return; }
+        char priceMsg[512];
+        std::snprintf(priceMsg, sizeof(priceMsg),
+            "Cabin: %s\nBase Price: $%.2f\nLoyalty Discount: -$%.2f (%.0f%%)\nFinal Price: $%.2f\n\nProceed with booking?",
+            Order::seatTypeToString(seatType).c_str(), pb.basePrice, pb.discountAmount, pb.discountRate * 100.0, pb.finalPrice);
+    int confirm = ShowConfirmCancelDialog(hwndMain, "Price Breakdown", std::string(priceMsg));
+        if (confirm != IDYES) { showMessage("Booking cancelled.", "Info"); return; }
+
+        // 创建订单（若仓位满会返回空并加入候补）
+        Order* order = system->createBooking(flightNumber, flightDate, seatType);
+        if (order) {
+            std::string orderMsg = "Booking successful!\nOrder Number: " + order->getOrderNumber() + 
+                                  "\nTicket Price: $" + std::to_string(order->getTicketPrice()) +
+                                  "\n\nPlease proceed to payment.";
+            showMessage(orderMsg, "Booking Success");
+            // 保留在当前界面，不自动跳转主菜单
+        } else {
+            showMessage("Selected cabin is full. You have been added to the waitlist with priority based on your membership.", "Waitlist");
+            // 保留在当前界面，不自动跳转主菜单
+        }
+    } else if (meta < 0) {
+        // 联程：meta = -(index+1)
+        int ridx = -((int)meta) - 1;
+        if (ridx < 0 || ridx >= (int)lastConnectingRoutes_.size()) { showMessage("Selected route data stale. Please search again.", "Error"); return; }
+        const auto& route = lastConnectingRoutes_[ridx];
+
+        // 直接创建联程订单
+        Order* order = system->createConnectingBookingFromRoute(route, seatType);
+        if (!order) { showMessage("Unable to create connecting booking (capacity or cabin mismatch).", "Error"); return; }
+        std::string successMsg = "Connecting booking success!\nOrder: " + order->getOrderNumber() + "\nSegments: " + std::to_string(route.flights.size()) + "\nCabin: " + Order::seatTypeToString(seatType) + "\nPrice: $" + std::to_string(order->getTicketPrice()) + "\nStatus: Pending Payment";
+    showMessage(successMsg, "Booking Success");
+    // 保留在当前界面，不自动跳转主菜单
     } else {
-        showMessage("Selected cabin is full. You have been added to the waitlist with priority based on your membership.", "Waitlist");
-        showMainMenu();
+        showMessage("Invalid selection metadata. Please search again.", "Error");
     }
 }
 
@@ -746,27 +826,28 @@ void PassengerUI::handleCheckIn() {
         WS_VISIBLE | WS_CHILD | WS_BORDER | ES_AUTOHSCROLL,
         350, 340, 250, 25,
         hwndMain, (HMENU)ID_EDIT_DEST, NULL, NULL);
-    // 直飞订单通用的座位图按钮（联程请使用下方每段的 Seat Map 按钮）
+    // 统一的座位图按钮：对直飞打开座位图，对联程打开分段座位对话
     CreateWindow("BUTTON", "Seat Map",
         WS_VISIBLE | WS_CHILD,
         610, 340, 100, 25,
         hwndMain, (HMENU)ID_BTN_OPEN_MAP, NULL, NULL);
     
-        // 为联程订单生成分段输入
-        CreateWindow("BUTTON", "Load Segments",
-            WS_VISIBLE | WS_CHILD,
-            50, 340, 120, 25,
-            hwndMain, (HMENU)ID_BTN_LOAD_SEGMENTS, NULL, NULL);
-    
     CreateWindow("BUTTON", "Check In Now",
         WS_VISIBLE | WS_CHILD | BS_DEFPUSHBUTTON,
         300, 380, 120, 40,
         hwndMain, (HMENU)(ID_BTN_CHECKIN + 1000), NULL, NULL);
-    
     CreateWindow("BUTTON", "Back",
         WS_VISIBLE | WS_CHILD,
         450, 380, 120, 40,
         hwndMain, (HMENU)ID_BTN_BACK_TO_MENU, NULL, NULL);
+    // 对称排列两个按钮
+    {
+        int w = 140, gap = 40, left = (800 - (2*w + gap)) / 2;
+        HWND hDo = GetDlgItem(hwndMain, ID_BTN_CHECKIN + 1000);
+        HWND hBack = GetDlgItem(hwndMain, ID_BTN_BACK_TO_MENU);
+        if (hDo) MoveWindow(hDo, left, 380, w, 40, TRUE);
+        if (hBack) MoveWindow(hBack, left + w + gap, 380, w, 40, TRUE);
+    }
 }
 
 void PassengerUI::handleViewOrders() {
@@ -879,17 +960,24 @@ void PassengerUI::handleViewOrders() {
         ListView_SetItemText(hwndList, i, 6, const_cast<LPSTR>(typeStr.c_str()));
     }
     
-    // 详情按钮
+    // 底部操作按钮（等宽对称居中）
     CreateWindow("BUTTON", "View Details",
         WS_VISIBLE | WS_CHILD,
-        200, 450, 120, 40,
+        200, 450, 160, 40,
         hwndMain, (HMENU)ID_BTN_VIEW_DETAILS, NULL, NULL);
 
-    // 按钮
     CreateWindow("BUTTON", "Back to Menu",
         WS_VISIBLE | WS_CHILD,
-        350, 450, 120, 40,
+        400, 450, 160, 40,
         hwndMain, (HMENU)ID_BTN_BACK_TO_MENU, NULL, NULL);
+
+    {
+        int w = 160, space = 30; int leftX = (800 - (2*w + space)) / 2; int y = 450;
+        HWND h1 = GetDlgItem(hwndMain, ID_BTN_VIEW_DETAILS);
+        HWND h2 = GetDlgItem(hwndMain, ID_BTN_BACK_TO_MENU);
+        if (h1) MoveWindow(h1, leftX, y, w, 40, TRUE);
+        if (h2) MoveWindow(h2, leftX + w + space, y, w, 40, TRUE);
+    }
     
     if (orders.empty()) {
         showMessage("You have no orders yet.", "Info");
@@ -956,7 +1044,8 @@ void PassengerUI::handlePay() {
         }
     }
 
-    CreateWindow("STATIC", "Credit Card (xxxx):",
+    // 信用卡输入：标签+输入框整体水平居中
+    HWND hLblCard = CreateWindow("STATIC", "Credit Card (xxxx):",
         WS_VISIBLE | WS_CHILD,
         200, 350, 150, 25,
         hwndMain, NULL, NULL, NULL);
@@ -965,16 +1054,30 @@ void PassengerUI::handlePay() {
         WS_VISIBLE | WS_CHILD | WS_BORDER | ES_AUTOHSCROLL,
         350, 350, 250, 25,
         hwndMain, (HMENU)ID_EDIT_DEST, NULL, NULL);
+
+    {
+        int labelW = 150, editW = 250, gap = 10; int total = labelW + gap + editW;
+        int leftX = (800 - total) / 2; int y = 350;
+        if (hLblCard) MoveWindow(hLblCard, leftX, y, labelW, 25, TRUE);
+        if (hwndCardEdit) MoveWindow(hwndCardEdit, leftX + labelW + gap, y, editW, 25, TRUE);
+    }
     
-    CreateWindow("BUTTON", "Pay Selected",
+    // 底部双按钮：等宽对称居中
+    HWND hBtnPay = CreateWindow("BUTTON", "Pay Selected",
         WS_VISIBLE | WS_CHILD | BS_DEFPUSHBUTTON,
-        300, 390, 120, 40,
+        300, 390, 160, 40,
         hwndMain, (HMENU)(ID_BTN_PAY + 1000), NULL, NULL);
     
-    CreateWindow("BUTTON", "Back",
+    HWND hBtnBack = CreateWindow("BUTTON", "Back",
         WS_VISIBLE | WS_CHILD,
-        450, 390, 120, 40,
+        480, 390, 160, 40,
         hwndMain, (HMENU)ID_BTN_BACK_TO_MENU, NULL, NULL);
+
+    {
+        int w = 160, space = 30; int leftX = (800 - (2*w + space)) / 2; int y = 390;
+        if (hBtnPay) MoveWindow(hBtnPay, leftX, y, w, 40, TRUE);
+        if (hBtnBack) MoveWindow(hBtnBack, leftX + w + space, y, w, 40, TRUE);
+    }
 }
 
 void PassengerUI::handleProfile() {
@@ -1067,6 +1170,21 @@ void PassengerUI::handleWaitlistView() {
     lvc.cx = 160; lvc.pszText = (LPSTR)"Loyalty"; ListView_InsertColumn(hwndList, 4, &lvc);
 
     auto entries = system->getPassengerWaitlist(system->getCurrentPassenger()->getPassportNumber());
+    // 若为空，自动注入2条演示候补记录（选取系统前两个航班，经济舱）
+    if (entries.empty()) {
+        auto all = system->getAllFlights();
+        int seeded = 0;
+        for (auto* f : all) {
+            if (!f) continue;
+            if (system->addToWaitlistForCurrent(f->getFlightNumber(), f->getFlightDate(), SeatType::ECONOMY_CLASS)) {
+                seeded++;
+                if (seeded >= 2) break;
+            }
+        }
+        if (seeded > 0) {
+            entries = system->getPassengerWaitlist(system->getCurrentPassenger()->getPassportNumber());
+        }
+    }
     int idx = 0;
     for (auto &e : entries) {
         LVITEM it = {}; it.mask = LVIF_TEXT; it.iItem = idx; it.pszText = const_cast<LPSTR>(e.flight->getFlightNumber().c_str());
@@ -1089,15 +1207,21 @@ void PassengerUI::handleWaitlistView() {
         showMessage("You have no active waitlist entries.", "Info");
     }
 
-    CreateWindow("BUTTON", "Remove Selected",
+    HWND hBtnRemove = CreateWindow("BUTTON", "Remove Selected",
         WS_VISIBLE | WS_CHILD | BS_DEFPUSHBUTTON,
-        200, 430, 140, 40,
+        200, 430, 160, 40,
         hwndMain, (HMENU)(ID_BTN_VIEW_ORDERS + 501), NULL, NULL);
 
-    CreateWindow("BUTTON", "Back",
+    HWND hBtnBackWL = CreateWindow("BUTTON", "Back",
         WS_VISIBLE | WS_CHILD,
-        360, 430, 120, 40,
+        400, 430, 160, 40,
         hwndMain, (HMENU)ID_BTN_BACK_TO_MENU, NULL, NULL);
+
+    {
+        int w = 160, space = 30; int leftX = (800 - (2*w + space)) / 2; int y = 430;
+        if (hBtnRemove) MoveWindow(hBtnRemove, leftX, y, w, 40, TRUE);
+        if (hBtnBackWL) MoveWindow(hBtnBackWL, leftX + w + space, y, w, 40, TRUE);
+    }
 }
 
 void PassengerUI::handleCancel() {
@@ -1160,21 +1284,28 @@ void PassengerUI::handleCancel() {
         }
     }
 
-    CreateWindow("BUTTON", "Cancel Selected",
+    HWND hCancel = CreateWindow("BUTTON", "Cancel Selected",
         WS_VISIBLE | WS_CHILD | BS_DEFPUSHBUTTON,
-        300, 360, 140, 40,
+        300, 360, 150, 40,
         hwndMain, (HMENU)(ID_BTN_CANCEL + 1000), NULL, NULL);
     
-    // 查看详情（复用订单详情弹窗）
-    CreateWindow("BUTTON", "View Details",
+    HWND hDetails = CreateWindow("BUTTON", "View Details",
         WS_VISIBLE | WS_CHILD,
-        140, 360, 140, 40,
+        140, 360, 150, 40,
         hwndMain, (HMENU)ID_BTN_VIEW_DETAILS, NULL, NULL);
     
-    CreateWindow("BUTTON", "Back",
+    HWND hBackCancel = CreateWindow("BUTTON", "Back",
         WS_VISIBLE | WS_CHILD,
-        460, 360, 120, 40,
+        460, 360, 150, 40,
         hwndMain, (HMENU)ID_BTN_BACK_TO_MENU, NULL, NULL);
+
+    {
+        // 三按钮等宽 150, 间距 30 居中
+        int w = 150, space = 30; int total = 3*w + 2*space; int leftX = (800 - total) / 2; int y = 360;
+        if (hDetails) MoveWindow(hDetails, leftX, y, w, 40, TRUE);
+        if (hCancel) MoveWindow(hCancel, leftX + w + space, y, w, 40, TRUE);
+        if (hBackCancel) MoveWindow(hBackCancel, leftX + 2*(w + space), y, w, 40, TRUE);
+    }
 }
 
 // 备用：预订界面（当前统一使用 Search 界面进行选航班与下单）
@@ -1191,7 +1322,20 @@ void PassengerUI::showOrdersScreen() {
 // 座位图选择窗口：按指定舱位显示可选座位，点击即回填目标编辑框
 void PassengerUI::openSeatMapForFlight(const std::string& flightNo, const std::string& flightDate, SeatType desiredType, HWND targetEdit) {
     if (!system) { showMessage("System not available.", "Error"); return; }
-    Flight* f = system->getFlightByNumber(flightNo);
+    // 使用航班号+日期精确查找，避免同号不同日导致的取错实例
+    Flight* f = nullptr;
+    if (system) {
+        // 首选精确接口
+        f = system->getFlightByNumberAndDate(flightNo, flightDate);
+        if (!f) {
+            // 回退遍历（兼容旧实现）
+            auto all = system->getAllFlights();
+            for (auto* ff : all) {
+                if (!ff) continue;
+                if (ff->getFlightNumber() == flightNo && ff->getFlightDate() == flightDate) { f = ff; break; }
+            }
+        }
+    }
     if (!f || f->getFlightDate() != flightDate) { showMessage("Flight not found for the selected date.", "Error"); return; }
     Aircraft* ac = f->getAircraft(); if (!ac) { showMessage("Aircraft not available.", "Error"); return; }
 
@@ -1244,13 +1388,16 @@ void PassengerUI::openSeatMapForFlight(const std::string& flightNo, const std::s
     SetWindowText(seatMapWindow_, title.c_str());
     seatMapButtons_.clear();
     seatMapBtnBaseY_.clear();
-    seatMapViewportH_ = winH;
+    // 视口可用于滚动的内容高度（底部预留约 40px 给固定的 Close 按钮区域）
+    int viewportContentH = winH - 40;
+    if (viewportContentH < 1) viewportContentH = winH; // 兜底
+    seatMapViewportH_ = viewportContentH;
     seatMapScrollPos_ = 0;
-    seatMapMaxScroll_ = contentH > winH ? (contentH - winH) : 0;
+    seatMapMaxScroll_ = contentH > viewportContentH ? (contentH - viewportContentH) : 0;
     if (seatMapMaxScroll_ > 0) {
         LONG style = GetWindowLong(seatMapWindow_, GWL_STYLE);
         SetWindowLong(seatMapWindow_, GWL_STYLE, style | WS_VSCROLL);
-        SCROLLINFO si = {}; si.cbSize = sizeof(si); si.fMask = SIF_RANGE | SIF_PAGE | SIF_POS; si.nMin = 0; si.nMax = contentH; si.nPage = winH - 40; si.nPos = 0; SetScrollInfo(seatMapWindow_, SB_VERT, &si, TRUE);
+        SCROLLINFO si = {}; si.cbSize = sizeof(si); si.fMask = SIF_RANGE | SIF_PAGE | SIF_POS; si.nMin = 0; si.nMax = contentH - 1; si.nPage = viewportContentH; si.nPos = 0; SetScrollInfo(seatMapWindow_, SB_VERT, &si, TRUE);
     }
 
     // 绘制座位按钮
@@ -1273,14 +1420,111 @@ void PassengerUI::openSeatMapForFlight(const std::string& flightNo, const std::s
         }
     }
 
-    // 底部关闭按钮，允许用户放弃选座
-    HWND closeBtn = CreateWindow("BUTTON", "Close", WS_VISIBLE|WS_CHILD,
-        winW - 90, winH - 34, 70, 24,
-        seatMapWindow_, (HMENU)(INT_PTR)ID_BTN_SEATMAP_CLOSE, GetModuleHandle(NULL), NULL);
-    seatMapButtons_.push_back(closeBtn); seatMapBtnBaseY_.push_back(winH - 34);
+    // 底部固定关闭按钮已移除：关闭请使用窗口标题栏的 X（将在 WM_CLOSE 中处理）
 
     ShowWindow(seatMapWindow_, SW_SHOW);
     UpdateWindow(seatMapWindow_);
+}
+
+// 解析 "HH:MM" 或 "HH:MM+1"，输出分钟与天偏移
+void PassengerUI::parseTimeWithDayOffset(const std::string& t, int& minutesOut, int& dayOffsetOut) {
+    std::string timeOnly = t;
+    dayOffsetOut = 0;
+    size_t plusPos = t.find('+');
+    if (plusPos != std::string::npos) {
+        timeOnly = t.substr(0, plusPos);
+        try { dayOffsetOut = std::stoi(t.substr(plusPos + 1)); } catch (...) { dayOffsetOut = 0; }
+    }
+    int hh = 0, mm = 0; char c=':';
+    std::stringstream ss(timeOnly);
+    ss >> hh >> c >> mm;
+    minutesOut = hh * 60 + mm;
+}
+
+// 简单日期 + 天数（YYYY-MM-DD）
+static std::string addDaysSimple(const std::string& date, int days) {
+    if (date.size() < 10) return date;
+    std::tm tm{};
+    try {
+        tm.tm_year = std::stoi(date.substr(0,4)) - 1900;
+        tm.tm_mon  = std::stoi(date.substr(5,2)) - 1;
+        tm.tm_mday = std::stoi(date.substr(8,2));
+    } catch (...) { return date; }
+    std::time_t t = std::mktime(&tm);
+    if (t == -1) return date;
+    t += static_cast<long long>(days) * 24 * 60 * 60;
+    std::tm* nt = std::localtime(&t);
+    char buf[16];
+    std::snprintf(buf, sizeof(buf), "%04d-%02d-%02d", nt->tm_year + 1900, nt->tm_mon + 1, nt->tm_mday);
+    return std::string(buf);
+}
+
+// 基于订单与系统航班，推断联程每段日期
+void PassengerUI::computeSegmentDatesFromOrder(Order* order) {
+    currentSegDates_.assign(currentSegFlights_.size(), std::string());
+    if (!order || !system || currentSegFlights_.empty()) return;
+
+    // 第一段使用订单日期
+    const std::string firstDate = order->getFlightDate();
+    currentSegDates_[0] = firstDate;
+    Flight* prev = system->getFlightByNumberAndDate(currentSegFlights_[0], firstDate);
+    if (!prev) {
+        // 回退遍历
+        auto all = system->getAllFlights();
+        for (auto* f : all) { if (f && f->getFlightNumber() == currentSegFlights_[0] && f->getFlightDate() == firstDate) { prev = f; break; } }
+    }
+
+    for (size_t i = 1; i < currentSegFlights_.size(); ++i) {
+        const std::string& fno = currentSegFlights_[i];
+        std::string chosenDate;
+        Flight* chosenFlight = nullptr;
+        // 候选日期：上一段日期与+1天
+        std::string baseDate = prev ? prev->getFlightDate() : currentSegDates_[i-1];
+        if (baseDate.empty()) baseDate = firstDate;
+        std::string nextDate = addDaysSimple(baseDate, 1);
+
+        auto tryPick = [&](const std::string& candDate){
+            Flight* picked = system->getFlightByNumberAndDate(fno, candDate);
+            if (!picked) {
+                auto all = system->getAllFlights();
+                for (auto* f : all) { if (f && f->getFlightNumber() == fno && f->getFlightDate() == candDate) { picked = f; break; } }
+            }
+            if (!picked) return (bool)false;
+            if (prev) {
+                // 校验衔接（城市与时间窗口）
+                if (prev->getDestination() != picked->getOrigin()) return (bool)false;
+                int arrMin=0, arrOff=0, depMin=0, depOff=0;
+                parseTimeWithDayOffset(prev->getArrivalTime(), arrMin, arrOff);
+                parseTimeWithDayOffset(picked->getDepartureTime(), depMin, depOff);
+                long long arrAbs = arrMin + arrOff * 1440LL;
+                long long depAbs = depMin + depOff * 1440LL;
+                // 若候选是+1天，则再加 1440
+                if (candDate != prev->getFlightDate()) depAbs += 1440LL;
+                if (depAbs < arrAbs) depAbs += 1440LL; // 跨午夜
+                long long layover = depAbs - arrAbs;
+                if (layover < 90 || layover > 12*60) return (bool)false;
+            }
+            chosenDate = candDate; chosenFlight = picked; return (bool)true;
+        };
+
+        // 优先同日，再尝试次日
+        if (!tryPick(baseDate)) {
+            (void)tryPick(nextDate);
+        }
+
+        if (!chosenFlight) {
+            // 无法严格匹配，回退优先同日存在即用
+            Flight* anySame = system->getFlightByNumberAndDate(fno, baseDate);
+            if (anySame) { chosenFlight = anySame; chosenDate = baseDate; }
+            else {
+                Flight* anyNext = system->getFlightByNumberAndDate(fno, nextDate);
+                if (anyNext) { chosenFlight = anyNext; chosenDate = nextDate; }
+            }
+        }
+
+        currentSegDates_[i] = chosenDate;
+        prev = chosenFlight ? chosenFlight : prev; // 为下一段提供上下文
+    }
 }
 
 LRESULT CALLBACK PassengerUI::WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam) {
@@ -1326,14 +1570,38 @@ LRESULT CALLBACK PassengerUI::WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LP
                             hTarget = GetDlgItem(hwnd, ID_EDIT_SEG_BASE + segIdx);
                         }
                         if (hTarget) {
-                            pUI->openSeatMapForFlight(pUI->currentSegFlights_[segIdx], pUI->currentSegDate_, st, hTarget);
+                            std::string segDate = (segIdx < (int)pUI->currentSegDates_.size() && !pUI->currentSegDates_[segIdx].empty())
+                                ? pUI->currentSegDates_[segIdx]
+                                : pUI->currentSegDate_;
+                            pUI->openSeatMapForFlight(pUI->currentSegFlights_[segIdx], segDate, st, hTarget);
                         } else {
                             pUI->showMessage("Target segment seat field not found.", "Error");
                         }
+                        return 0; // 只有在处理了有效 segIdx 时才返回，避免拦截其他同一范围内的命令（如 OK/Cancel）
                     }
-                    return 0;
+                    // segIdx 无效时不要返回，这样后续的命令处理（比如 ID_BTN_SEG_OK）仍可执行
                 }
                 switch (LOWORD(wParam)) {
+                    case ID_BTN_CABIN_FIRST:
+                        pUI->cabinPickedTypeVal_ = (int)SeatType::FIRST_CLASS;
+                        pUI->cabinPicked_ = true;
+                        if (pUI->cabinDlgWindow_) { DestroyWindow(pUI->cabinDlgWindow_); pUI->cabinDlgWindow_ = nullptr; }
+                        return 0;
+                    case ID_BTN_CABIN_BUSINESS:
+                        pUI->cabinPickedTypeVal_ = (int)SeatType::BUSINESS_CLASS;
+                        pUI->cabinPicked_ = true;
+                        if (pUI->cabinDlgWindow_) { DestroyWindow(pUI->cabinDlgWindow_); pUI->cabinDlgWindow_ = nullptr; }
+                        return 0;
+                    case ID_BTN_CABIN_PREM:
+                        pUI->cabinPickedTypeVal_ = (int)SeatType::PREMIUM_ECONOMY;
+                        pUI->cabinPicked_ = true;
+                        if (pUI->cabinDlgWindow_) { DestroyWindow(pUI->cabinDlgWindow_); pUI->cabinDlgWindow_ = nullptr; }
+                        return 0;
+                    case ID_BTN_CABIN_ECO:
+                        pUI->cabinPickedTypeVal_ = (int)SeatType::ECONOMY_CLASS;
+                        pUI->cabinPicked_ = true;
+                        if (pUI->cabinDlgWindow_) { DestroyWindow(pUI->cabinDlgWindow_); pUI->cabinDlgWindow_ = nullptr; }
+                        return 0;
                     case ID_BTN_LOGIN:
                         pUI->handleLogin();
                         break;
@@ -1343,6 +1611,19 @@ LRESULT CALLBACK PassengerUI::WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LP
                     case ID_BTN_BACK_TO_MENU:
                         pUI->showMainMenu();
                         break;
+                    case ID_BTN_BACK_TO_SELECTION: {
+                        // 重新启动本程序以回到模式选择界面
+                        char exePath[MAX_PATH] = {0};
+                        GetModuleFileNameA(NULL, exePath, MAX_PATH);
+                        STARTUPINFOA si; ZeroMemory(&si, sizeof(si)); si.cb = sizeof(si);
+                        PROCESS_INFORMATION pi; ZeroMemory(&pi, sizeof(pi));
+                        if (CreateProcessA(exePath, NULL, NULL, NULL, FALSE, 0, NULL, NULL, &si, &pi)) {
+                            CloseHandle(pi.hThread);
+                            CloseHandle(pi.hProcess);
+                        }
+                        PostQuitMessage(0);
+                        break;
+                    }
                     case ID_BTN_SEARCH:
                         pUI->handleSearch();
                         break;
@@ -1387,7 +1668,62 @@ LRESULT CALLBACK PassengerUI::WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LP
                         auto orders = pUI->system->getPassengerOrders(pUI->system->getCurrentPassenger()->getPassportNumber());
                         Order* target = nullptr; for (auto* o: orders) if (o->getOrderNumber()==orderNum){ target=o; break; }
                         if (!target) { pUI->showMessage("Order not found.", "Error"); break; }
-                        if (target->isConnectingFlight()) { pUI->showMessage("For connecting orders, use per-segment 'Seat Map' buttons.", "Info"); break; }
+                        if (target->isConnectingFlight()) {
+                            // 如果是联程，打开分段选座对话（与原先 Load Segments 的行为一致）
+                            if (!pUI->system->getCurrentPassenger()) { pUI->showMessage("Please login first.", "Error"); break; }
+                            // ensure we have the selected order
+                            if (target->getStatus() != OrderStatus::PAID) { pUI->showMessage("Order must be PAID.", "Info"); break; }
+
+                            auto flights2 = target->getConnectingFlightNumbers();
+                            pUI->currentSegFlights_ = flights2;
+                            pUI->currentSegOrder_ = target->getOrderNumber();
+                            pUI->currentSegDate_ = target->getFlightDate();
+                            pUI->pendingSegSeats_.clear();
+                            pUI->currentSegDates_.clear();
+                            pUI->computeSegmentDatesFromOrder(target);
+
+                            // 创建分段选座小窗口
+                            int segCount = (int)flights2.size();
+                            int dlgW = 520; int dlgH = 120 + segCount * 36 + 50;
+                            if (pUI->segDialogWindow_) { DestroyWindow(pUI->segDialogWindow_); pUI->segDialogWindow_ = nullptr; }
+                            pUI->segDialogWindow_ = CreateWindowEx(WS_EX_DLGMODALFRAME, "AirlineReservationPassengerWindow", "Connecting Segments Seats",
+                                WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX,
+                                220, 160, dlgW, dlgH,
+                                hwnd, NULL, GetModuleHandle(NULL), NULL);
+                            if (!pUI->segDialogWindow_) { pUI->showMessage("Cannot open segment dialog.", "Error"); break; }
+
+                            pUI->segDialogEdits_.clear(); pUI->segDialogEdits_.reserve(segCount);
+                            int baseY = 40; int gapY = 36;
+                            for (int i=0;i<segCount;++i) {
+                                std::string label = "Segment " + std::to_string(i+1) + " (" + flights2[i] + "):";
+                                CreateWindow("STATIC", label.c_str(), WS_VISIBLE|WS_CHILD,
+                                    20, baseY + i*gapY, 220, 24,
+                                    pUI->segDialogWindow_, NULL, GetModuleHandle(NULL), NULL);
+                                HWND hEdit = CreateWindow("EDIT", "", WS_VISIBLE|WS_CHILD|WS_BORDER|ES_AUTOHSCROLL,
+                                    250, baseY + i*gapY, 120, 24,
+                                    pUI->segDialogWindow_, (HMENU)(INT_PTR)(ID_EDIT_SEG_BASE + i), GetModuleHandle(NULL), NULL);
+                                pUI->segDialogEdits_.push_back(hEdit);
+                                // 每段座位图按钮
+                                CreateWindow("BUTTON", "Seat Map", WS_VISIBLE|WS_CHILD,
+                                    380, baseY + i*gapY, 90, 24,
+                                    pUI->segDialogWindow_, (HMENU)(INT_PTR)(ID_BTN_SEG_MAP_BASE + i), GetModuleHandle(NULL), NULL);
+                            }
+
+                            // 添加确定/取消按钮
+                            int btnY = baseY + segCount * gapY + 10;
+                            CreateWindowW(L"BUTTON", L"Confirm", WS_VISIBLE | WS_CHILD | BS_DEFPUSHBUTTON,
+                                dlgW/2 - 90, btnY, 80, 30,
+                                pUI->segDialogWindow_, (HMENU)ID_BTN_SEG_OK, GetModuleHandle(NULL), NULL);
+                            CreateWindowW(L"BUTTON", L"Cancel", WS_VISIBLE | WS_CHILD,
+                                dlgW/2 + 10, btnY, 80, 30,
+                                pUI->segDialogWindow_, (HMENU)ID_BTN_SEG_CANCEL, GetModuleHandle(NULL), NULL);
+
+                            ShowWindow(pUI->segDialogWindow_, SW_SHOW);
+                            UpdateWindow(pUI->segDialogWindow_);
+                            break;
+                        }
+
+                        // 直飞订单打开座位图
                         pUI->openSeatMapForFlight(target->getFlightNumber(), target->getFlightDate(), target->getSeatType(), hwndSeatEdit);
                         break;
                     }
@@ -1434,6 +1770,8 @@ LRESULT CALLBACK PassengerUI::WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LP
                         pUI->currentSegOrder_ = target2->getOrderNumber();
                         pUI->currentSegDate_ = target2->getFlightDate();
                         pUI->pendingSegSeats_.clear();
+                        pUI->currentSegDates_.clear();
+                        pUI->computeSegmentDatesFromOrder(target2);
 
                         // 创建分段选座小窗口
                         int segCount = (int)flights2.size();
@@ -1461,27 +1799,51 @@ LRESULT CALLBACK PassengerUI::WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LP
                                 380, baseY + i*gapY, 90, 24,
                                 pUI->segDialogWindow_, (HMENU)(INT_PTR)(ID_BTN_SEG_MAP_BASE + i), GetModuleHandle(NULL), NULL);
                         }
-                        // OK/Cancel
-                        CreateWindow("BUTTON", "OK", WS_VISIBLE|WS_CHILD|BS_DEFPUSHBUTTON,
-                            dlgW - 170, dlgH - 40, 70, 26,
-                            pUI->segDialogWindow_, (HMENU)(INT_PTR)ID_BTN_SEG_OK, GetModuleHandle(NULL), NULL);
-                        CreateWindow("BUTTON", "Cancel", WS_VISIBLE|WS_CHILD,
-                            dlgW - 90, dlgH - 40, 70, 26,
-                            pUI->segDialogWindow_, (HMENU)(INT_PTR)ID_BTN_SEG_CANCEL, GetModuleHandle(NULL), NULL);
+
+                        // 添加确定/取消按钮，便于用户直接在对话框中确认或取消分段座位选择
+                        int btnY = baseY + segCount * gapY + 10;
+                        // '确定' 按钮（使用 Unicode 宽字符串以避免编码问题）
+                        CreateWindowW(L"BUTTON", L"Confirm", WS_VISIBLE | WS_CHILD | BS_DEFPUSHBUTTON,
+                            dlgW/2 - 90, btnY, 80, 30,
+                            pUI->segDialogWindow_, (HMENU)ID_BTN_SEG_OK, GetModuleHandle(NULL), NULL);
+                        // '取消' 按钮（使用 Unicode 宽字符串）
+                        CreateWindowW(L"BUTTON", L"Cancel", WS_VISIBLE | WS_CHILD,
+                            dlgW/2 + 10, btnY, 80, 30,
+                            pUI->segDialogWindow_, (HMENU)ID_BTN_SEG_CANCEL, GetModuleHandle(NULL), NULL);
 
                         ShowWindow(pUI->segDialogWindow_, SW_SHOW);
                         UpdateWindow(pUI->segDialogWindow_);
                         break;
                     }
                     case ID_BTN_SEG_OK: {
-                        // 收集分段座位输入
+                        // 收集分段座位输入并直接执行值机（与 "Check In Now" 按钮相同的逻辑）
                         pUI->pendingSegSeats_.clear();
                         for (HWND hEdit : pUI->segDialogEdits_) {
                             char sbuf[64]; GetWindowText(hEdit, sbuf, 63);
                             pUI->pendingSegSeats_.push_back(std::string(sbuf));
                         }
                         if (pUI->segDialogWindow_) { DestroyWindow(pUI->segDialogWindow_); pUI->segDialogWindow_ = nullptr; }
-                        pUI->showMessage("Segment seats captured. Click 'Check In Now' to proceed.", "Info");
+
+                        // 使用当前保存的分段订单号（在 Load Segments 时已设置 currentSegOrder_）执行联程值机
+                        std::string orderNum = pUI->currentSegOrder_;
+                        if (orderNum.empty()) {
+                            pUI->showMessage("No segment order context. Please select the order and load segments again.", "Error");
+                            break;
+                        }
+
+                        // 验证分段座位数量
+                        if (pUI->pendingSegSeats_.empty() || pUI->pendingSegSeats_.size() != pUI->currentSegFlights_.size()) {
+                            pUI->showMessage("Segments seat count mismatch or seats missing. Please ensure all segment seats are filled.", "Error");
+                            break;
+                        }
+
+                        // 调用系统的联程值机接口
+                        if (pUI->system->checkInConnectingOrder(orderNum, pUI->pendingSegSeats_)) {
+                            pUI->showMessage("Connecting flight check-in successful!", "Success");
+                            pUI->showMainMenu();
+                        } else {
+                            pUI->showMessage("Check-in failed for connecting flight.", "Error");
+                        }
                         break;
                     }
                     case ID_BTN_SEG_CANCEL:
@@ -1641,6 +2003,35 @@ LRESULT CALLBACK PassengerUI::WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LP
                 PostQuitMessage(0);
             }
             return 0;
+        case WM_CLOSE:
+            // 在关闭分段对话框时，收集分段座位输入（如果存在），以保持原有 OK 行为
+            if (pUI) {
+                if (hwnd == pUI->segDialogWindow_) {
+                    pUI->pendingSegSeats_.clear();
+                    for (HWND hEdit : pUI->segDialogEdits_) {
+                        if (hEdit) {
+                            char sbuf[128] = {0};
+                            GetWindowText(hEdit, sbuf, sizeof(sbuf));
+                            pUI->pendingSegSeats_.push_back(std::string(sbuf));
+                        } else {
+                            pUI->pendingSegSeats_.push_back(std::string());
+                        }
+                    }
+                    // 销毁窗口并清理引用
+                    DestroyWindow(pUI->segDialogWindow_);
+                    pUI->segDialogWindow_ = nullptr;
+                    pUI->segDialogEdits_.clear();
+                    pUI->showMessage("Segment seats captured.", "Info");
+                    return 0;
+                }
+                if (hwnd == pUI->seatMapWindow_) {
+                    // 关闭座位图窗口时，清理引用
+                    if (pUI->seatMapWindow_) { DestroyWindow(pUI->seatMapWindow_); pUI->seatMapWindow_ = nullptr; }
+                    pUI->seatMapTargetEdit_ = nullptr;
+                    return 0;
+                }
+            }
+            break;
         case WM_VSCROLL:
             if (pUI && hwnd == pUI->seatMapWindow_) {
                 int action = LOWORD(wParam);
@@ -1660,6 +2051,27 @@ LRESULT CALLBACK PassengerUI::WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LP
                     int delta = pos - pUI->seatMapScrollPos_;
                     pUI->seatMapScrollPos_ = pos;
                     // 重新定位座位按钮
+                    for (size_t i=0;i<pUI->seatMapButtons_.size();++i){
+                        int newY = pUI->seatMapBtnBaseY_[i] - pUI->seatMapScrollPos_;
+                        RECT rc; GetWindowRect(pUI->seatMapButtons_[i], &rc);
+                        MapWindowPoints(NULL, hwnd, (LPPOINT)&rc, 2);
+                        MoveWindow(pUI->seatMapButtons_[i], rc.left, newY, rc.right - rc.left, rc.bottom - rc.top, TRUE);
+                    }
+                }
+                return 0;
+            }
+            break;
+        case WM_MOUSEWHEEL:
+            if (pUI && hwnd == pUI->seatMapWindow_) {
+                int zDelta = (short)HIWORD(wParam);
+                SCROLLINFO si = {}; si.cbSize = sizeof(si); si.fMask = SIF_ALL; GetScrollInfo(hwnd, SB_VERT, &si);
+                int pos = si.nPos;
+                int step = 30; // 每格滚动像素
+                if (zDelta > 0) pos -= step; else if (zDelta < 0) pos += step;
+                if (pos < 0) pos = 0; if (pos > pUI->seatMapMaxScroll_) pos = pUI->seatMapMaxScroll_;
+                si.fMask = SIF_POS; si.nPos = pos; SetScrollInfo(hwnd, SB_VERT, &si, TRUE);
+                if (pos != pUI->seatMapScrollPos_) {
+                    pUI->seatMapScrollPos_ = pos;
                     for (size_t i=0;i<pUI->seatMapButtons_.size();++i){
                         int newY = pUI->seatMapBtnBaseY_[i] - pUI->seatMapScrollPos_;
                         RECT rc; GetWindowRect(pUI->seatMapButtons_[i], &rc);

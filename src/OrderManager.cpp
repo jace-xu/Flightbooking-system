@@ -165,6 +165,14 @@ bool OrderManager::loadFromCSV(const std::string& filename) {
         };
         removeQuotes(connectingFlightsStr);
         removeQuotes(connectingSeatsStr);
+        auto trim = [](std::string& s){
+            size_t a = s.find_first_not_of(" \t\r\n");
+            size_t b = s.find_last_not_of(" \t\r\n");
+            if (a == std::string::npos) { s.clear(); return; }
+            s = s.substr(a, b - a + 1);
+        };
+        trim(connectingFlightsStr);
+        trim(connectingSeatsStr);
 
         // 创建订单对象
         OrderStatus status = Order::stringToStatus(statusStr);
@@ -195,9 +203,8 @@ bool OrderManager::loadFromCSV(const std::string& filename) {
             std::stringstream flightStream(connectingFlightsStr);
             std::string flight;
             while (std::getline(flightStream, flight, ';')) {
-                if (!flight.empty()) {
-                    flightNumbers.push_back(flight);
-                }
+                trim(flight);
+                if (!flight.empty()) flightNumbers.push_back(flight);
             }
             
             // 解析座位号（用分号分隔）
@@ -283,7 +290,8 @@ bool OrderManager::saveToCSV(const std::string& filename) {
             }
             file << "\"";
         } else {
-            file << ",";
+            // 两个字段都为空，确保列数对齐，避免误解析
+            file << ",,";
         }
         
         file << "\n";
