@@ -1,0 +1,2 @@
+# 忽略 Visual Studio 的缓存目录
+.vs/
